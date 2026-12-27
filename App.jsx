@@ -157,7 +157,7 @@ export default function App(){
 
         if(selected?.id===incoming.book_id){
           const {data}=await supabase.from('book_comments')
-            .select('*, profiles(display_name)')
+            .select('*, profiles(display_name,avatar_url)')
             .eq('id',incoming.id)
             .maybeSingle();
 
