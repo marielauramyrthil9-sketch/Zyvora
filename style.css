@@ -22,3 +22,78 @@ footer{margin-top:55px;padding:35px 5% 25px;border-top:1px solid var(--line);bac
 .message-tabs{align-items:center;margin:20px 0}.message-list{display:grid;gap:13px;margin-top:18px}.message-card{padding:18px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035)}.message-top{display:flex;justify-content:space-between;gap:12px}.message-top small,.message-card>small{color:var(--muted);font-size:11px}.message-card h3{margin:9px 0}.message-card p{white-space:pre-wrap;overflow-wrap:anywhere}.message-actions{display:flex;align-items:center;gap:12px;margin-top:13px}.message-actions .secondary{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;font-size:12px}.unread-label{color:var(--gold-light);font-size:11px;font-weight:700}
 .help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:22px}.help-grid .panel h3,.policy-content h3{display:flex;align-items:center;gap:9px;margin-top:0;color:var(--gold-light)}.help-grid .panel p{margin-bottom:0;font-size:13px}.policy-content{max-width:850px}.policy-content h3{margin:22px 0 6px}.policy-content h3:first-child{margin-top:0}.policy-content p{font-size:14px}
 @media(max-width:650px){.help-grid{grid-template-columns:1fr}.reader-contact-actions{align-items:flex-start;flex-direction:column}.message-top{flex-direction:column;gap:4px}.message-card{padding:14px}.message-tabs{align-items:flex-start}.message-tabs button{font-size:11px}.profile-links{align-items:stretch;flex-direction:column}}
+/* ZYVORA — Likes et commentaires */
+.interaction-panel{
+  margin:28px 0;
+  padding:22px;
+}
+
+.interaction-panel h2{
+  margin:24px 0 16px;
+}
+
+.interaction-panel > .secondary{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+}
+
+.comment-form{
+  display:grid;
+  gap:12px;
+}
+
+.comment-form textarea{
+  width:100%;
+  min-height:90px;
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#1d101e;
+  color:var(--cream);
+  font:inherit;
+  resize:vertical;
+}
+
+.comment-form .primary{
+  justify-self:start;
+}
+
+.comment-list{
+  display:grid;
+  gap:14px;
+  margin-top:22px;
+}
+
+.comment-card{
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:rgba(255,255,255,.025);
+}
+
+.comment-card strong{
+  color:var(--gold-light);
+}
+
+.comment-card small{
+  display:block;
+  margin:6px 0;
+  color:var(--muted);
+  font-size:11px;
+}
+
+.comment-card p{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+@media(max-width:650px){
+  .interaction-panel{
+    padding:16px;
+  }
+
+  .comment-form .primary{
+    width:100%;
+  }
+}
