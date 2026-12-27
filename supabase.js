@@ -1,7 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const configured = Boolean(url && key && !url.includes('YOUR_PROJECT') && !key.includes('YOUR_'));
-export const supabase = configured ? createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-}) : null;
+
+const SUPABASE_URL = 'COLLE_TON_PROJECT_URL_ICI';
+
+const SUPABASE_ANON_KEY = 'COLLE_TA_PUBLISHABLE_KEY_ICI';
+
+export const configured =
+  SUPABASE_URL.startsWith('https://') &&
+  SUPABASE_ANON_KEY.length > 0;
+
+export const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
