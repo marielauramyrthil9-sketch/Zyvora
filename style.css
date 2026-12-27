@@ -174,3 +174,121 @@ footer{margin-top:55px;padding:35px 5% 25px;border-top:1px solid var(--line);bac
 .comment-author-info small{
   margin:0;
 }
+
+/* ZYVORA — Nouvelle finition élégante Android */
+
+:root {
+  --plum: #211025;
+  --plum-dark: #130b18;
+  --plum-deep: #0d0812;
+  --plum-light: #39213f;
+  --gold: #d1ad70;
+  --gold-light: #f0d39b;
+  --cream: #fff8ef;
+  --cream-muted: #d9ccdc;
+  --line: rgba(209,173,112,.24);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at top, #2b1733 0%, #130b18 55%);
+}
+
+.topbar {
+  background: rgba(13,8,18,.96);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-word {
+  letter-spacing: 4px;
+}
+
+.brand-mark {
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(209,173,112,.12);
+}
+
+.primary {
+  background: linear-gradient(135deg,#e3c58f,#bd9253);
+  border: none;
+  color: #170d19;
+  box-shadow: 0 5px 18px rgba(209,173,112,.12);
+}
+
+.primary:hover {
+  background: linear-gradient(135deg,#f2d9a9,#d1ad70);
+}
+
+.featured-panel {
+  background:
+    radial-gradient(ellipse at 85% 20%,rgba(209,173,112,.17),transparent 45%),
+    linear-gradient(125deg,#422747,#211328 72%);
+  border-radius: 18px;
+}
+
+.panel,
+.auth-card,
+.reader-head,
+.comment-card,
+.message-card,
+.empty-state {
+  border-radius: 15px;
+  border-color: rgba(209,173,112,.2);
+  background: rgba(255,255,255,.035);
+  backdrop-filter: blur(8px);
+}
+
+.cover,
+.featured-cover,
+.my-story-cover {
+  border-radius: 9px;
+}
+
+.book-card {
+  transition: transform .25s ease, opacity .25s ease;
+}
+
+.book-card:hover {
+  transform: translateY(-4px);
+}
+
+.bottom-nav {
+  background: rgba(13,8,18,.97);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+}
+
+.bottom-nav button.bottom-active {
+  color: var(--gold-light);
+}
+
+input,
+textarea,
+select {
+  accent-color: var(--gold);
+}
+
+::selection {
+  background: var(--gold);
+  color: #170d19;
+}
+
+@media(max-width:650px) {
+  .featured-panel {
+    border-radius: 15px;
+    padding: 20px 15px;
+  }
+
+  .home-section {
+    margin-top: 34px;
+  }
+
+  .section-heading h2 {
+    letter-spacing: .2px;
+  }
+
+  .bottom-nav {
+    min-height: 70px;
+  }
+}
