@@ -53,7 +53,7 @@ export default function App(){
     if(!configuredBackend){ setBooks(demoBooks); return; }
     const {data,error}=await supabase
       .from('books')
-      .select('*, profiles!books_author_id_fkey(display_name)')
+      .select('*')
       .eq('published',true)
       .order('updated_at',{ascending:false});
     if(error){ say(error.message); return; }
