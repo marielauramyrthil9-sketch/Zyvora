@@ -695,12 +695,74 @@ const [coverPreview,setCoverPreview]=useState('');
                   </label>
 
                   <label className="full">
-                    URL de couverture (facultatif)
-                    <input
-                      type="url"
-                      value={bookForm.cover_url}
-                      onChange={event=>setBookForm({...bookForm,cover_url:event.target.value})}
-                      placeholder="https://..."
+  Couverture du livre
+  <input
+    type="file"
+    accept="image/png,image/jpeg,image/webp"
+    onChange={event=>{
+      const file=event.target.files?.[0]||null;
+
+      if(!file){
+        setCoverFile(null);
+        setCoverPreview('');
+        return;
+      }
+
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+        say('Choisis une image JPG, PNG ou WebP.');
+        event.target.value='';
+        return;
+      }
+
+      if(file.size>5*1024*1024){
+        say('La couverture doit faire 5 Mo maximum.');
+        event.target.value='';
+        return;
+      }
+
+      setCoverFile(file);
+      setCoverPreview(URL.createObjectURL(file));
+      setBookForm({...bookForm,cover_url:''});
+    }}
+  />
+  <small className="tiny">
+    Choisis une image depuis ton téléphone (JPG, PNG ou WebP, 5 Mo maximum).
+  </small>
+</label>
+
+{coverPreview&&(
+  <div className="full" style={{display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
+    <img
+      src={coverPreview}
+      alt="Aperçu de la couverture"
+      style={{width:112,height:160,objectFit:'cover',borderRadius:10,border:'1px solid #c6a36a'}}
+    />
+    <button
+      className="secondary"
+      type="button"
+      onClick={()=>{
+        setCoverFile(null);
+        setCoverPreview('');
+      }}
+    >
+      Retirer l'image
+    </button>
+  </div>
+)}
+
+<label className="full">
+  Ou coller un lien d'image (facultatif)
+  <input
+    type="url"
+    value={bookForm.cover_url}
+    onChange={event=>{
+      setBookForm({...bookForm,cover_url:event.target.value});
+      setCoverFile(null);
+      setCoverPreview('');
+    }}
+    placeholder="https://..."
+  />
+</label>
                     />
                   </label>
 
