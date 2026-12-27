@@ -60,6 +60,8 @@ export default function App(){
   const [password,setPassword]=useState('');
   const [displayName,setDisplayName]=useState('');
   const [coverFile,setCoverFile]=useState(null);
+const [coverPreview,setCoverPreview]=useState('');
+  const [coverFile,setCoverFile]=useState(null);
   const [coverPreview,setCoverPreview]=useState('');
 
   const [bookForm,setBookForm]=useState({
