@@ -786,8 +786,17 @@ export default function App(){
 
           <div className="comment-list">
             {comments.map(comment=><article className="comment-card" key={comment.id}>
-              <strong>{comment.profiles?.display_name||'Lecteur'}</strong>
-              <small>{new Date(comment.created_at).toLocaleString('fr-FR')}</small>
+          <div className="comment-author">
+  <div className="comment-avatar">
+    {comment.profiles?.avatar_url
+      ? <img src={comment.profiles.avatar_url} alt="Photo de profil"/>
+      : <User size={17}/>}
+  </div>
+  <div className="comment-author-info">
+    <strong>{comment.profiles?.display_name||'Lecteur'}</strong>
+    <small>{new Date(comment.created_at).toLocaleString('fr-FR')}</small>
+  </div>
+</div>
               <p>{comment.body}</p>
               {user?.id===comment.user_id&&<button className="danger-link" onClick={()=>deleteComment(comment)}><Trash2 size={14}/> Supprimer</button>}
             </article>)}
