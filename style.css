@@ -143,3 +143,34 @@ footer{margin-top:55px;padding:35px 5% 25px;border-top:1px solid var(--line);bac
 .avatar-upload input:disabled{
   cursor:wait;
 }
+/* Photos de profil dans les commentaires */
+.comment-author{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:12px;
+}
+.comment-avatar{
+  width:42px;
+  height:42px;
+  min-width:42px;
+  border-radius:50%;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--line);
+}
+.comment-avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.comment-author-info{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.comment-author-info small{
+  margin:0;
+}
