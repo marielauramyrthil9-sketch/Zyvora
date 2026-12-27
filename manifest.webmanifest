@@ -1,1 +1,14 @@
-{"name":"ZYVORA","short_name":"ZYVORA","start_url":"/","display":"standalone","background_color":"#100d16","theme_color":"#100d16","description":"Your Story. Your World.","icons":[]}
+{
+  "id": "/",
+  "name": "ZYVORA — Your Story. Your World.",
+  "short_name": "ZYVORA",
+  "description": "Découvre, lis et écris des histoires avec ZYVORA.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#100d16",
+  "theme_color": "#100d16",
+  "icons": []
+}
