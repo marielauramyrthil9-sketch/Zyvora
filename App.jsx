@@ -293,7 +293,7 @@ const [coverPreview,setCoverPreview]=useState('');
         title:bookForm.title,
         description:bookForm.description,
         genre:bookForm.genre,
-        cover_url:bookForm.cover_url||null,
+         cover_url:coverUrl,
         published:false
       })
       .select()
