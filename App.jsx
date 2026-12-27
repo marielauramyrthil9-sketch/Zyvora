@@ -88,7 +88,36 @@ export default function App(){
     if(user){loadMyBooks();loadLibrary();loadMessages();}
     else{setMyBooks([]);setLibrary([]);setProgress({});setMessages([]);}
   },[user]);
+  // Notifications en temps réel ZYVORA
+  useEffect(()=>{
+    if(!user||!configuredBackend)return;
 
+    const channel=supabase.channel(`zyvora-messages-${user.id}`)
+      .on('postgres_changes',{
+        event:'INSERT',
+        schema:'public',
+        table:'author_messages',
+        filter:`recipient_id=eq.${user.id}`
+      },(payload)=>{
+        const incoming=payload.new;
+
+        setMessages(old=>[
+          incoming,
+          ...old.filter(m=>m.id!==incoming.id)
+        ]);
+
+        say(
+          incoming.kind==='sponsorship'
+            ?'Tu as reçu une nouvelle proposition de sponsoring.'
+            :'Tu as reçu un nouveau message.'
+        );
+      })
+      .subscribe();
+
+    return ()=>{
+      supabase.removeChannel(channel);
+    };
+  },[user,configuredBackend]);
   async function authenticate(event){
     event.preventDefault();
     if(!configuredBackend){say('Connecte Supabase pour activer les comptes.');return;}
