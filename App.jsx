@@ -39,6 +39,9 @@ export default function App(){
   const [chapterForm,setChapterForm]=useState({id:null,title:'',content:'',chapter_number:1});
   const [activeChapter,setActiveChapter]=useState(null);
   const [messages,setMessages]=useState([]);
+  const [likes,setLikes]=useState([]);
+const [comments,setComments]=useState([]);
+const [commentText,setCommentText]=useState('');
   const [compose,setCompose]=useState({recipient_id:'',book_id:null,kind:'message',subject:'',body:''});
   const [messageFilter,setMessageFilter]=useState('received');
   const configuredBackend=configured;
