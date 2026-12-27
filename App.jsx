@@ -261,6 +261,30 @@ const [coverPreview,setCoverPreview]=useState('');
       say('Configure Supabase pour sauvegarder un livre.');
       return;
     }
+        let coverUrl=bookForm.cover_url||null;
+
+    if(coverFile){
+      const extension=coverFile.name.split('.').pop()?.toLowerCase()||'jpg';
+      const filePath=`${user.id}/${crypto.randomUUID()}.${extension}`;
+
+      const {error:uploadError}=await supabase.storage
+        .from('book-covers')
+        .upload(filePath,coverFile,{
+          upsert:false,
+          contentType:coverFile.type
+        });
+
+      if(uploadError){
+        say(`Couverture non envoyée : ${uploadError.message}`);
+        return;
+      }
+
+      const {data:publicData}=supabase.storage
+        .from('book-covers')
+        .getPublicUrl(filePath);
+
+      coverUrl=publicData.publicUrl;
+    }
 
     const {data,error}=await supabase
       .from('books')
