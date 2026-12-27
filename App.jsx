@@ -3,8 +3,9 @@ import { supabase, configured } from './supabase';
 import {
   BookOpen, Compass, Library, PenLine, Search, User, LogOut,
   Plus, Heart, ArrowLeft, Save, Send, Menu, X, Sparkles,
-  BookMarked, ChevronRight, Bookmark, Trash2, Edit3, Play,
-  CheckCircle2, Clock, BookPlus
+  BookMarked, ChevronRight, Bookmark, Trash2, Edit3,
+  CheckCircle2, Clock, BookPlus, Mail, HelpCircle, ShieldCheck,
+  Handshake, Inbox, Reply, Trash
 } from 'lucide-react';
 
 const genres = ['Romance','Dark Romance','Thriller','Mystère','Action','Fantastique','Science-fiction','BL','LGBTQ+','Aventure','Horreur','Drame','Jeunesse'];
@@ -13,7 +14,6 @@ const demoBooks = [
   { id:'demo-2', title:'Le royaume des cendres', author_name:'Équipe ZYVORA', genre:'Fantastique', description:'Dans un royaume oublié, une héritière découvre un pouvoir interdit.', cover_url:'', published:true },
   { id:'demo-3', title:'Derrière les silences', author_name:'Équipe ZYVORA', genre:'Mystère', description:'Chaque secret a un prix. Chaque indice rapproche du danger.', cover_url:'', published:true }
 ];
-
 export default function App(){
   const [session,setSession]=useState(null);
   const [page,setPage]=useState('home');
@@ -37,6 +37,9 @@ export default function App(){
   const [bookForm,setBookForm]=useState({title:'',description:'',genre:'Romance',cover_url:''});
   const [chapterForm,setChapterForm]=useState({id:null,title:'',content:'',chapter_number:1});
   const [activeChapter,setActiveChapter]=useState(null);
+  const [messages,setMessages]=useState([]);
+  const [compose,setCompose]=useState({recipient_id:'',book_id:null,kind:'message',subject:'',body:''});
+  const [messageFilter,setMessageFilter]=useState('received');
   const configuredBackend=configured;
   const user=session?.user;
 
@@ -48,8 +51,7 @@ export default function App(){
     if(error){say(error.message);return;}
     setBooks(data||[]);
   }
-
-  async function loadMyBooks(){
+async function loadMyBooks(){
     if(!user||!configuredBackend)return;
     const {data,error}=await supabase.from('books').select('*').eq('author_id',user.id).order('updated_at',{ascending:false});
     if(error){say(error.message);return;}
@@ -67,6 +69,15 @@ export default function App(){
     const map={};(reads||[]).forEach(x=>map[x.book_id]=x.last_chapter_number||1);setProgress(map);
   }
 
+  async function loadMessages(){
+    if(!user||!configuredBackend){setMessages([]);return;}
+    const {data,error}=await supabase.from('author_messages').select('*')
+      .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+      .order('created_at',{ascending:false});
+    if(error){say(`Messages : ${error.message}`);return;}
+    setMessages(data||[]);
+  }
+
   useEffect(()=>{
     if(!configuredBackend)return;
     supabase.auth.getSession().then(({data})=>setSession(data.session));
@@ -74,9 +85,11 @@ export default function App(){
     return ()=>subscription.unsubscribe();
   },[]);
   useEffect(()=>{loadBooks();},[session]);
-  useEffect(()=>{if(user){loadMyBooks();loadLibrary();}else{setMyBooks([]);setLibrary([]);setProgress({});}},[user]);
-
-  async function authenticate(event){
+  useEffect(()=>{
+    if(user){loadMyBooks();loadLibrary();loadMessages();}
+    else{setMyBooks([]);setLibrary([]);setProgress({});setMessages([]);}
+  },[user]);
+async function authenticate(event){
     event.preventDefault();
     if(!configuredBackend){say('Connecte Supabase pour activer les comptes.');return;}
     setLoading(true);
@@ -128,8 +141,7 @@ export default function App(){
       const extension=coverFile.name.split('.').pop()?.toLowerCase()||'jpg';
       const path=`${user.id}/${crypto.randomUUID()}.${extension}`;
       const {error}=await supabase.storage.from('book-covers').upload(path,coverFile,{upsert:false,contentType:coverFile.type});
-      if(error){setLoading(false);say(`Couverture non envoyée : ${error.message}`);return;}
-      coverUrl=supabase.storage.from('book-covers').getPublicUrl(path).data.publicUrl;
+      if(error){setLoading(false);say(`Couverture non envoyée : ${error.message}`);return;}coverUrl=supabase.storage.from('book-covers').getPublicUrl(path).data.publicUrl;
     }
     const {data,error}=await supabase.from('books').insert({
       author_id:user.id,title:bookForm.title,description:bookForm.description,
@@ -150,7 +162,6 @@ export default function App(){
     setChapters(data||[]);
     const firstUnwritten=(data||[]).length+1;
     if((data||[]).length){
-      const last=data[data.length-1];
       setChapterForm({id:null,title:`Chapitre ${firstUnwritten}`,content:'',chapter_number:firstUnwritten});
       say(`Ton manuscrit est retrouvé. ${data.length} chapitre(s) enregistré(s).`);
     }else setChapterForm({id:null,title:'Chapitre 1',content:'',chapter_number:1});
@@ -172,7 +183,7 @@ export default function App(){
     say('Chapitre sauvegardé. Tu peux revenir plus tard : il restera dans ce livre.');
   }
   function newChapter(){
-    const next=(chapters.reduce((n,c)=>Math.max(n,Number(c.chapter_number)||0),0))+1;
+const next=(chapters.reduce((n,c)=>Math.max(n,Number(c.chapter_number)||0),0))+1;
     setChapterForm({id:null,title:`Chapitre ${next}`,content:'',chapter_number:next});
     window.scrollTo?.({top:0,behavior:'smooth'});
   }
@@ -205,11 +216,44 @@ export default function App(){
     if(selected?.id===id){setSelected(null);setPage('studio');}
     say('Histoire supprimée.');
   }
-
-  const visibleBooks=useMemo(()=>books.filter(b=>`${b.title} ${b.author_name||''} ${b.genre}`.toLowerCase().includes(query.toLowerCase())),[books,query]);
+function openContact(book,kind='message'){
+    if(!user){say('Connecte-toi pour contacter cet auteur.');setPage('auth');return;}
+    if(!book?.author_id){say('Le profil de cet auteur n’est pas encore disponible pour la messagerie.');return;}
+    if(book.author_id===user.id){say('Tu ne peux pas t’envoyer un message à toi-même.');return;}
+    setCompose({recipient_id:book.author_id,book_id:book.id,kind,subject:kind==='sponsorship'?'Proposition de partenariat':'',body:''});
+    setPage('compose');
+  }
+  async function sendMessage(event){
+    event.preventDefault();
+    if(!user||!configuredBackend){say('Connecte-toi pour envoyer un message.');return;}
+    if(!compose.recipient_id){say('Destinataire introuvable.');return;}
+    setLoading(true);
+    const {error}=await supabase.from('author_messages').insert({
+      sender_id:user.id,recipient_id:compose.recipient_id,book_id:compose.book_id||null,
+      kind:compose.kind,subject:compose.subject.trim(),body:compose.body.trim()
+    });
+    setLoading(false);
+    if(error){say(`Envoi impossible : ${error.message}`);return;}
+    setCompose({recipient_id:'',book_id:null,kind:'message',subject:'',body:''});
+    await loadMessages();setPage('messages');say('Ton message a été envoyé.');
+  }
+  async function markRead(message){
+    if(!user||message.recipient_id!==user.id||message.read_at)return;
+    const now=new Date().toISOString();
+    const {error}=await supabase.from('author_messages').update({read_at:now}).eq('id',message.id);
+    if(!error)setMessages(old=>old.map(m=>m.id===message.id?{...m,read_at:now}:m));
+  }
+  function replyTo(message){
+    const recipient=message.sender_id===user?.id?message.recipient_id:message.sender_id;
+    setCompose({recipient_id:recipient,book_id:message.book_id,kind:'message',subject:`Re: ${message.subject||'Message ZYVORA'}`,body:''});
+    setPage('compose');
+  }
+const visibleBooks=useMemo(()=>books.filter(b=>`${b.title} ${b.author_name||''} ${b.genre}`.toLowerCase().includes(query.toLowerCase())),[books,query]);
   const libraryBooks=books.filter(b=>library.includes(b.id));
   const filteredMine=myBooks.filter(b=>studioTab==='all'?true:studioTab==='drafts'?!b.published:b.published);
   const featured=books[0]||demoBooks[0];
+  const unreadCount=messages.filter(m=>m.recipient_id===user?.id&&!m.read_at).length;
+  const visibleMessages=messages.filter(m=>messageFilter==='received'?m.recipient_id===user?.id:m.sender_id===user?.id);
   const nav=[['home','Accueil',BookOpen],['discover','Découvrir',Compass],['library','Bibliothèque',Library],['studio','Écrire',PenLine],['profile','Profil',User]];
   function go(next){setPage(next);setMobileNav(false);window.scrollTo?.({top:0,behavior:'smooth'});}
 
@@ -217,9 +261,9 @@ export default function App(){
     <header className="topbar">
       <button className="brand" onClick={()=>go('home')} aria-label="Accueil ZYVORA"><span className="brand-mark">Z</span><span className="brand-word">ZYVORA<small>YOUR STORY. YOUR WORLD.</small></span></button>
       <div className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={page===id?'nav active':'nav'} onClick={()=>go(id)}><Icon size={17}/>{label}</button>)}</div>
-      <div className="top-actions">{user?<button className="icon-btn" onClick={logout} title="Déconnexion"><LogOut size={18}/></button>:<button className="login-btn" onClick={()=>go('auth')}>Connexion</button>}<button className="icon-btn mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Ouvrir le menu">{mobileNav?<X/>:<Menu/>}</button></div>
+      <div className="top-actions">{user&&<button className="icon-btn message-icon" onClick={()=>go('messages')} title="Messages"><Mail size={18}/>{unreadCount>0&&<span className="message-count">{unreadCount}</span>}</button>}{user?<button className="icon-btn" onClick={logout} title="Déconnexion"><LogOut size={18}/></button>:<button className="login-btn" onClick={()=>go('auth')}>Connexion</button>}<button className="icon-btn mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Ouvrir le menu">{mobileNav?<X/>:<Menu/>}</button></div>
     </header>
-    {mobileNav&&<div className="mobile-panel">{nav.map(([id,label,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={18}/>{label}</button>)}</div>}
+    {mobileNav&&<div className="mobile-panel">{nav.map(([id,label,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={18}/>{label}</button>)}{user&&<button onClick={()=>go('messages')}><Mail size={18}/>Messages {unreadCount?`(${unreadCount})`:''}</button>}<button onClick={()=>go('help')}><HelpCircle size={18}/>Centre d’aide</button><button onClick={()=>go('policies')}><ShieldCheck size={18}/>Règles et politiques</button></div>}
     <main>
       {notice&&<div className="toast">{notice}</div>}
       {!configuredBackend&&<div className="setup-banner"><Sparkles size={17}/> Mode aperçu : connecte Supabase pour sauvegarder tes histoires.</div>}
@@ -228,7 +272,7 @@ export default function App(){
         <section className="featured-panel"><div className="featured-copy"><span className="eyebrow"><Sparkles size={13}/> SÉLECTION ZYVORA</span><span className="featured-kicker">À LA UNE</span><h2>{featured.title}</h2><p className="featured-description">{featured.description}</p><div className="featured-meta"><span>{featured.genre}</span><span>Par {featured.author_name||'Auteur'}</span></div><div className="featured-actions"><button className="primary" onClick={()=>openBook(featured)}>Lire l'histoire <ChevronRight size={17}/></button><button className="round-action" onClick={()=>toggleLibrary(featured)} aria-label="Ajouter à la bibliothèque"><Bookmark size={18}/></button></div></div><button className="featured-cover" onClick={()=>openBook(featured)}>{featured.cover_url?<img src={featured.cover_url} alt="Couverture"/>:<div className="cover-placeholder"><span>✦</span><BookOpen size={48}/><b>{featured.title}</b><small>ZYVORA EDITIONS</small></div>}</button></section>
         <section className="home-section"><div className="section-heading"><div><span className="eyebrow">À DÉCOUVRIR</span><h2>Des histoires pour toi</h2></div><button className="text-link" onClick={()=>go('discover')}>Tout voir <ChevronRight size={16}/></button></div><div className="book-row">{visibleBooks.slice(0,8).map(b=><BookCard key={b.id} book={b} onOpen={openBook}/>)}</div></section>
         {user&&myBooks.length>0&&<section className="home-section"><div className="section-heading"><div><span className="eyebrow">REPRENDRE TON TRAVAIL</span><h2>Mes histoires</h2></div><button className="text-link" onClick={()=>go('studio')}>Voir tout</button></div><div className="book-row">{myBooks.slice(0,5).map(b=><BookCard key={b.id} book={b} onOpen={()=>openWriter(b)}/>)}</div></section>}
-        <section className="home-section category-section"><div className="section-heading"><div><span className="eyebrow">CHOISIS TON AMBIANCE</span><h2>Explorer les genres</h2></div></div><div className="genre-chips">{genres.map(g=><button key={g} onClick={()=>{setQuery(g);go('discover');}}>{g}<ChevronRight size={14}/></button>)}</div></section>
+        <section className="home-section category-section"><divclassName="section-heading"><div><span className="eyebrow">CHOISIS TON AMBIANCE</span><h2>Explorer les genres</h2></div></div><div className="genre-chips">{genres.map(g=><button key={g} onClick={()=>{setQuery(g);go('discover');}}>{g}<ChevronRight size={14}/></button>)}</div></section>
         <section className="author-callout"><div><span className="eyebrow">TON HISTOIRE A SA PLACE ICI</span><h2>Le prochain univers pourrait être le tien.</h2><p>Crée ton histoire, façonne tes personnages et partage ton imagination.</p></div><button className="secondary" onClick={()=>go('studio')}>Ouvrir mon espace d'écriture <PenLine size={17}/></button></section>
       </>}
       {page==='discover'&&<section className="section page-section"><span className="eyebrow">TROUVE TON PROCHAIN COUP DE CŒUR</span><h1>Découvrir</h1><div className="searchbar"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher un livre, un auteur, un genre..."/>{query&&<button onClick={()=>setQuery('')}><X/></button>}</div><div className="genres compact">{genres.map(g=><button key={g} className={query===g?'chosen':''} onClick={()=>setQuery(query===g?'':g)}>{g}</button>)}</div><div className="book-grid">{visibleBooks.map(b=><BookCard key={b.id} book={b} onOpen={openBook}/>)}</div>{!visibleBooks.length&&<p className="empty">Aucun livre ne correspond à cette recherche.</p>}</section>}
@@ -237,13 +281,15 @@ export default function App(){
         <div className="studio-toolbar"><div className="studio-tabs"><button className={studioTab==='all'?'chosen':''} onClick={()=>setStudioTab('all')}>Toutes ({myBooks.length})</button><button className={studioTab==='drafts'?'chosen':''} onClick={()=>setStudioTab('drafts')}>Brouillons ({myBooks.filter(b=>!b.published).length})</button><button className={studioTab==='published'?'chosen':''} onClick={()=>setStudioTab('published')}>Publiées ({myBooks.filter(b=>b.published).length})</button></div><button className="primary" onClick={()=>{setSelected(null);setPage('newbook');}}><Plus size={17}/> Nouvelle histoire</button></div>
         {filteredMine.length?<div className="my-stories">{filteredMine.map(b=><article className="my-story" key={b.id}><div className="my-story-cover">{b.cover_url?<img src={b.cover_url} alt=""/>:<BookOpen size={28}/>}</div><div className="my-story-info"><span className="eyebrow">{b.published?'PUBLIÉE':'BROUILLON'} · {b.genre}</span><h3>{b.title}</h3><p>{b.description}</p><div className="my-story-actions"><button className="primary" onClick={()=>openWriter(b)}><Edit3 size={15}/> Continuer à écrire</button>{b.published?<button className="secondary" onClick={()=>unpublishBook(b)}>Remettre en brouillon</button>:null}<button className="danger-link" onClick={()=>deleteBook(b)}><Trash2 size={15}/> Supprimer</button></div></div></article>)}</div>:<Empty message="Tu n'as pas encore créé d'histoire dans cet espace." action="Créer ma première histoire" onClick={()=>setPage('newbook')}/>}
       </>}</section>}
-      {page==='newbook'&&<section className="section page-section"><button className="back" onClick={()=>go('studio')}><ArrowLeft size={17}/> Mes histoires</button><span className="eyebrow">NOUVEAU MANUSCRIT</span><h1>Créer une histoire</h1><form className="panel form-grid" onSubmit={createBook}><h3><Plus size={19}/> Les informations du livre</h3><label>Titre<input required maxLength="120" value={bookForm.title} onChange={e=>setBookForm({...bookForm,title:e.target.value})} placeholder="Le titre de ton histoire"/></label><label>Genre<select value={bookForm.genre} onChange={e=>setBookForm({...bookForm,genre:e.target.value})}>{genres.map(g=><option key={g}>{g}</option>)}</select></label><label className="full">Description<textarea required rows="3" value={bookForm.description} onChange={e=>setBookForm({...bookForm,description:e.target.value})} placeholder="Présente ton histoire en quelques lignes."/></label><label className="full">Couverture du livre<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0]||null;if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)){say('Choisis une image JPG, PNG ou WebP.');return;}if(f.size>5*1024*1024){say('La couverture doit faire 5 Mo maximum.');return;}setCoverFile(f);setCoverPreview(URL.createObjectURL(f));}}/><small className="tiny">JPG, PNG ou WebP · 5 Mo maximum.</small></label>{coverPreview&&<img className="cover-preview" src={coverPreview} alt="Aperçu couverture"/>}<button className="primary full" disabled={loading}>{loading?'Création...':'Créer le brouillon et écrire'} <PenLine size={17}/></button></form></section>}
+      {page==='newbook'&&<sectionclassName="section page-section"><button className="back" onClick={()=>go('studio')}><ArrowLeft size={17}/> Mes histoires</button><span className="eyebrow">NOUVEAU MANUSCRIT</span><h1>Créer une histoire</h1><form className="panel form-grid" onSubmit={createBook}><h3><Plus size={19}/> Les informations du livre</h3><label>Titre<input required maxLength="120" value={bookForm.title} onChange={e=>setBookForm({...bookForm,title:e.target.value})} placeholder="Le titre de ton histoire"/></label><label>Genre<select value={bookForm.genre} onChange={e=>setBookForm({...bookForm,genre:e.target.value})}>{genres.map(g=><option key={g}>{g}</option>)}</select></label><label className="full">Description<textarea required rows="3" value={bookForm.description} onChange={e=>setBookForm({...bookForm,description:e.target.value})} placeholder="Présente ton histoire en quelques lignes."/></label><label className="full">Couverture du livre<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0]||null;if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)){say('Choisis une image JPG, PNG ou WebP.');return;}if(f.size>5*1024*1024){say('La couverture doit faire 5 Mo maximum.');return;}setCoverFile(f);setCoverPreview(URL.createObjectURL(f));}}/><small className="tiny">JPG, PNG ou WebP · 5 Mo maximum.</small></label>{coverPreview&&<img className="cover-preview" src={coverPreview} alt="Aperçu couverture"/>}<button className="primary full" disabled={loading}>{loading?'Création...':'Créer le brouillon et écrire'} <PenLine size={17}/></button></form></section>}
       {page==='editor'&&selected&&<section className="section page-section"><button className="back" onClick={()=>go('studio')}><ArrowLeft size={17}/> Mes histoires</button><span className="eyebrow">MON MANUSCRIT</span><h1>{selected.title}</h1><div className="editor-layout"><aside className="chapter-sidebar"><h3>Chapitres ({chapters.length})</h3>{chapters.map(c=><button key={c.id} className={chapterForm.id===c.id?'chapter-selected':''} onClick={()=>editChapter(c)}>Chapitre {c.chapter_number}<small>{c.title}</small></button>)}<button className="secondary full" onClick={newChapter}><BookPlus size={16}/> Ajouter un chapitre</button></aside><form className="panel form-grid editor-form" onSubmit={saveChapter}><div className="editor-heading"><div><span className="eyebrow">ÉDITION DU MANUSCRIT</span><h3>{chapterForm.id?'Modifier le chapitre':'Nouveau chapitre'}</h3></div><span className="save-hint"><Clock size={14}/> Enregistre régulièrement</span></div><label>Titre du chapitre<input required value={chapterForm.title} onChange={e=>setChapterForm({...chapterForm,title:e.target.value})}/></label><label>Numéro<input type="number" min="1" value={chapterForm.chapter_number} onChange={e=>setChapterForm({...chapterForm,chapter_number:e.target.value})}/></label><label className="full">Ton texte<textarea className="writing-area" required rows="20" value={chapterForm.content} onChange={e=>setChapterForm({...chapterForm,content:e.target.value})} placeholder="Écris ici. Ton chapitre sera conservé quand tu appuieras sur Enregistrer."/></label><div className="editor-buttons"><button className="primary" type="submit"><Save size={17}/> Enregistrer le chapitre</button><button className="secondary" type="button" onClick={newChapter}><Plus size={17}/> Nouveau chapitre</button>{selected.published?<button className="secondary" type="button" onClick={()=>unpublishBook(selected)}>Remettre en brouillon</button>:<button className="secondary" type="button" onClick={publishBook}><Send size={17}/> Publier l'histoire</button>}</div></form></div></section>}
-      {page==='reader'&&selected&&<section className="section page-section"><button className="back" onClick={()=>go('discover')}><ArrowLeft size={17}/> Retour</button><div className="reader-head"><div className="cover large">{selected.cover_url?<img src={selected.cover_url} alt="Couverture"/>:<BookOpen size={55}/>}</div><div><span className="eyebrow">{selected.genre}</span><h1>{selected.title}</h1><p className="muted">Par {selected.author_name||'Auteur'}</p><p>{selected.description}</p><button className="secondary" onClick={()=>toggleLibrary(selected)}><Heart size={17}/>{library.includes(selected.id)?'Dans ma bibliothèque':'Ajouter à ma bibliothèque'}</button></div></div><div className="reader-content">{activeChapter?<><button className="back" onClick={()=>setActiveChapter(null)}><ArrowLeft size={17}/> Tous les chapitres</button><span className="eyebrow">CHAPITRE {activeChapter.chapter_number}</span><h2>{activeChapter.title}</h2><article className="chapter-text">{activeChapter.content}</article><button className="primary" onClick={()=>{const next=chapters.find(c=>c.chapter_number>activeChapter.chapter_number);if(next)readChapter(next);else say('Tu es à jour : aucun autre chapitre pour le moment.');}}>Chapitre suivant <ChevronRight size={17}/></button></>:<><h2>Chapitres</h2>{chapters.length?chapters.map(c=><button className="chapter-row" key={c.id} onClick={()=>readChapter(c)}><span>Chapitre {c.chapter_number} · {c.title}</span>{progress[selected.id]===c.chapter_number?<CheckCircle2 size={17}/>:<BookOpen size={17}/>}</button>):<p className="empty">Aucun chapitre disponible pour le moment.</p>}</>}</div></section>}
-      {page==='auth'&&<section className="auth-wrap"><div className="auth-card"><span className="eyebrow">BIENVENUE DANS TON UNIVERS</span><h1>{authMode==='login'?'Ravi de te revoir.':'Rejoins ZYVORA.'}</h1><p className="muted">{authMode==='login'?'Connecte-toi pour retrouver tes histoires.':'Crée ton compte lecteur et auteur.'}</p><form onSubmit={authenticate}>{authMode==='signup'&&<label>Nom affiché<input required value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Ton nom ou pseudo"/></label>}<label>E-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="toi@exemple.com"/></label><label>Mot de passe<input type="password" required minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 caractères minimum"/></label><button className="primary full" disabled={loading}>{loading?'Patiente...':authMode==='login'?'Se connecter':'Créer mon compte'}</button></form><button className="text-link switch-auth" onClick={()=>setAuthMode(authMode==='login'?'signup':'login')}>{authMode==='login'?'Pas encore de compte ? Inscris-toi':'Déjà membre ? Connecte-toi'}</button></div></section>}
-      {page==='profile'&&<section className="section page-section"><span className="eyebrow">TON ESPACE</span><h1>Profil</h1>{user?<div className="panel"><div className="avatar"><User/></div><h2>{user.user_metadata?.display_name||'Membre ZYVORA'}</h2><p className="muted">{user.email}</p><button className="secondary" onClick={logout}>Se déconnecter <LogOut size={17}/></button></div>:<Empty message="Connecte-toi pour accéder à ton profil." action="Se connecter" onClick={()=>go('auth')}/>}</section>}
+      {page==='reader'&&selected&&<section className="section page-section"><button className="back" onClick={()=>go('discover')}><ArrowLeft size={17}/> Retour</button><div className="reader-head"><div className="cover large">{selected.cover_url?<img src={selected.cover_url} alt="Couverture"/>:<BookOpen size={55}/>}</div><div><span className="eyebrow">{selected.genre}</span><h1>{selected.title}</h1><p className="muted">Par {selected.author_name||'Auteur'}</p><p>{selected.description}</p><button className="secondary" onClick={()=>toggleLibrary(selected)}><Heart size={17}/>{library.includes(selected.id)?'Dans ma bibliothèque':'Ajouter à ma bibliothèque'}</button><div className="reader-contact-actions"><button className="secondary" onClick={()=>openContact(selected,'message')}><Mail size={16}/> Contacter l’auteur</button><button className="secondary" onClick={()=>openContact(selected,'sponsorship')}><Handshake size={16}/> Proposer un sponsoring</button></div></div></div><div className="reader-content">{activeChapter?<><button className="back" onClick={()=>setActiveChapter(null)}><ArrowLeft size={17}/> Tous les chapitres</button><span className="eyebrow">CHAPITRE {activeChapter.chapter_number}</span><h2>{activeChapter.title}</h2><article className="chapter-text">{activeChapter.content}</article><button className="primary" onClick={()=>{const next=chapters.find(c=>c.chapter_number>activeChapter.chapter_number);if(next)readChapter(next);else say('Tu es à jour : aucun autre chapitre pour le moment.');}}>Chapitre suivant <ChevronRight size={17}/></button></>:<><h2>Chapitres</h2>{chapters.length?chapters.map(c=><button className="chapter-row" key={c.id} onClick={()=>readChapter(c)}><span>Chapitre {c.chapter_number} · {c.title}</span>{progress[selected.id]===c.chapter_number?<CheckCircle2 size={17}/>:<BookOpen size={17}/>}</button>):<p className="empty">Aucun chapitre disponible pour le moment.</p>}</>}</div></section>}
+      {page==='compose'&&<section className="section page-section"><button className="back" onClick={()=>go('messages')}><ArrowLeft size={17}/> Messages</button><span className="eyebrow">BOÎTE DE MESSAGERIE ZYVORA</span><h1>{compose.kind==='sponsorship'?'Proposition de sponsoring':'Nouveau message'}</h1><form className="panel form-grid" onSubmit={sendMessage}><p className="muted full">Ton message sera envoyé directement dans la boîte de réception du destinataire.</p><label className="full">Objet<input value={compose.subject} maxLength="160" onChange={e=>setCompose({...compose,subject:e.target.value})} placeholderclassName="full">Message<textarea required minLength="1" maxLength="5000" rows="9" value={compose.body} onChange={e=>setCompose({...compose,body:e.target.value})} placeholder="Écris ton message ici..."/></label><button className="primary full" disabled={loading}><Send size={17}/>{loading?'Envoi...':'Envoyer le message'}</button></form></section>}
+      {page==='messages'&&<section className="section page-section"><span className="eyebrow">ÉCHANGES PRIVÉS</span><h1>Messages</h1>{!user?<Empty message="Connecte-toi pour accéder à tes messages." action="Se connecter" onClick={()=>go('auth')}/>:<><div className="studio-tabs message-tabs"><button className={messageFilter==='received'?'chosen':''} onClick={()=>setMessageFilter('received')}>Reçus ({messages.filter(m=>m.recipient_id===user.id).length})</button><button className={messageFilter==='sent'?'chosen':''} onClick={()=>setMessageFilter('sent')}>Envoyés ({messages.filter(m=>m.sender_id===user.id).length})</button><button className="secondary" onClick={loadMessages}>Actualiser</button></div>{visibleMessages.length?<div className="message-list">{visibleMessages.map(m=><article className="message-card" key={m.id} onClick={()=>markRead(m)}><div className="message-top"><span className="eyebrow">{m.kind==='sponsorship'?'PROPOSITION DE SPONSORING':'MESSAGE'}</span><small>{new Date(m.created_at).toLocaleString('fr-FR')}</small></div><h3>{m.subject||'(Sans objet)'}</h3><p>{m.body}</p><small>{m.sender_id===user.id?'Envoyé par toi':'Reçu dans ta boîte'}</small><div className="message-actions"><button className="secondary" onClick={(e)=>{e.stopPropagation();replyTo(m);}}><Reply size={15}/> Répondre</button>{m.recipient_id===user.id&&!m.read_at&&<span className="unread-label">Non lu</span>}</div></article>)}</div>:<Empty message={messageFilter==='received'?'Tu n’as pas encore reçu de message.':'Tu n’as pas encore envoyé de message.'} action="Retour à l’accueil" onClick={()=>go('home')}/>}</>}</section>}
+      {page==='help'&&<section className="section page-section"><span className="eyebrow">ASSISTANCE ZYVORA</span><h1>Centre d’aide</h1><p className="muted">Quelques repères pour utiliser la plateforme.</p><div className="help-grid"><div className="panel"><h3><BookOpen size={19}/> Lire une histoire</h3><p>Ouvre Découvrir, choisis une histoire puis sélectionne un chapitre. Ajoute-la à ta bibliothèque pour la retrouver plus facilement.</p></div><div className="panel"><h3><PenLine size={19}/> Écrire et continuer</h3><p>Dans Écrire, crée une histoire. Pour reprendre un manuscrit, ouvre-le avec « Continuer à écrire ». Enregistre chaque chapitre dans le même livre.</p></div><div className="panel"><h3><Mail size={19}/> Messages privés</h3><p>Depuis une histoire, utilise « Contacter l’auteur ». Les réponses et les messages reçus se trouvent dans Messages.</p></div><div className="panel"><h3><Handshake size={19}/> Sponsoring</h3><p>Une personne intéressée par un partenariat peut envoyer une proposition à l’auteur depuis la page de son histoire. Les conditions doivent être discutées clairement entre les parties.</p></div><div className="panel"><h3><Trash2 size={19}/> Supprimer une histoire</h3><p>Dans Écrire, retrouve ton histoire puis appuie sur « Supprimer ». La suppression du livre et de ses chapitres est définitive.</p></div><div className="panel"><h3><HelpCircle size={19}/> Besoin d’aide ?</h3><p>Le centre d’aide de ZYVORA sera enrichi au fur et à mesure du développement. Ne partage jamais ton mot de passe avec quelqu’un.</p></div></div></section>}{page==='policies'&&<section className="section page-section"><span className="eyebrow">COMMUNAUTÉ ET CONFIANCE</span><h1>Règles et politiques</h1><div className="panel policy-content"><p className="muted">Version initiale des règles de la communauté ZYVORA. Elles seront précisées avant l’ouverture publique complète.</p><h3>1. Respect de la communauté</h3><p>Les insultes ciblées, le harcèlement, les menaces, la discrimination et la divulgation d’informations privées sans autorisation ne sont pas acceptés.</p><h3>2. Droits d’auteur</h3><p>Publie uniquement des textes, images et couvertures que tu as créés ou que tu as le droit d’utiliser. Ne copie pas le travail d’un autre auteur en prétendant qu’il est tien.</p><h3>3. Contenus et sécurité</h3><p>Présente honnêtement le genre et la nature de ton histoire. Les contenus sensibles doivent être signalés clairement. N’utilise pas ZYVORA pour publier des contenus illégaux ou menacer quelqu’un.</p><h3>4. Messages et sponsoring</h3><p>Les messages doivent rester respectueux. Les propositions de partenariat doivent être honnêtes et préciser les attentes. Ne partage jamais tes mots de passe, codes de connexion ou informations bancaires dans une conversation.</p><h3>5. Modération</h3><p>ZYVORA se réserve le droit d’examiner les signalements et de limiter les contenus ou comptes qui enfreignent les règles, selon les moyens disponibles.</p><h3>6. Évolution des règles</h3><p>Ces règles constituent une première base et pourront être mises à jour. L’utilisation de la plateforme implique le respect des règles en vigueur.</p></div></section>}
+      {page==='auth'&&<section className="auth-wrap"><div className="auth-card"><span className="eyebrow">BIENVENUE DANS TON UNIVERS</span><h1>{authMode==='login'?'Ravi de te revoir.':'Rejoins ZYVORA.'}</h1><p className="muted">{authMode==='login'?'Connecte-toi pour retrouver tes histoires.':'Crée ton compte lecteur et auteur.'}</p><form onSubmit={authenticate}>{authMode==='signup'&&<label>Nom affiché<input required value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Ton nom ou pseudo"/></label>}<label>E-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="toi@exemple.com"/></label><label>Mot de passe<input type="password" required minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 caractères minimum"/></label><button className="primary full" disabled={loading}>{loading?'Patiente...':authMode==='login'?'Se connecter':'Créer mon compte'}</button></form><button className="text-link switch-auth" onClick={()=>setAuthMode(authMode==='login'?'signup':'login')}>{authMode==='login'?'Pas encore de compte ? Inscris-toi':'Déjà membre ? Connecte-toi'}</button></div></section>}{page==='profile'&&<section className="section page-section"><span className="eyebrow">TON ESPACE</span><h1>Profil</h1>{user?<div className="panel"><div className="avatar"><User/></div><h2>{user.user_metadata?.display_name||'Membre ZYVORA'}</h2><p className="muted">{user.email}</p><div className="profile-links"><button className="secondary" onClick={()=>go('messages')}><Mail size={16}/> Messages {unreadCount?`(${unreadCount})`:''}</button><button className="secondary" onClick={()=>go('help')}><HelpCircle size={16}/> Centre d’aide</button><button className="secondary" onClick={()=>go('policies')}><ShieldCheck size={16}/> Règles et politiques</button></div><button className="secondary" onClick={logout}>Se déconnecter <LogOut size={17}/></button></div>:<Empty message="Connecte-toi pour accéder à ton profil." action="Se connecter" onClick={()=>go('auth')}/>}</section>}
     </main>
-    <footer><div className="brand footer-brand"><span className="brand-mark">Z</span><span className="brand-word">ZYVORA<small>YOUR STORY. YOUR WORLD.</small></span></div><p>Les histoires nous rapprochent.</p><span className="tiny">© 2026 ZYVORA · Your Story. Your World.</span></footer>
+    <footer><div className="brand footer-brand"><span className="brand-mark">Z</span><span className="brand-word">ZYVORA<small>YOUR STORY. YOUR WORLD.</small></span></div><p>Les histoires nous rapprochent.</p><div className="footer-links"><button onClick={()=>go('help')}>Centre d’aide</button><button onClick={()=>go('policies')}>Règles et politiques</button>{user&&<button onClick={()=>go('messages')}>Messages</button>}</div><span className="tiny">© 2026 ZYVORA · Your Story. Your World.</span></footer>
     <nav className="bottom-nav">{nav.map(([id,label,Icon])=><button key={id} className={page===id||((page==='newbook'||page==='editor')&&id==='studio')?'bottom-active':''} onClick={()=>go(id)}><Icon size={19}/><span>{label}</span></button>)}</nav>
   </div>;
 }
