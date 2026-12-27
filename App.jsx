@@ -5,7 +5,7 @@ import {
   Plus, Heart, ArrowLeft, Save, Send, Menu, X, Sparkles,
   BookMarked, ChevronRight, Bookmark, Trash2, Edit3,
   CheckCircle2, Clock, BookPlus, Mail, HelpCircle, ShieldCheck,
-  Handshake, Reply
+  Handshake, Reply, Camera
 } from 'lucide-react';
 
 const genres = ['Romance','Dark Romance','Thriller','Mystère','Action','Fantastique','Science-fiction','BL','LGBTQ+','Aventure','Horreur','Drame','Jeunesse'];
@@ -34,6 +34,7 @@ export default function App(){
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [displayName,setDisplayName]=useState('');
+  const [avatarLoading,setAvatarLoading]=useState(false);
   const [coverFile,setCoverFile]=useState(null);
   const [coverPreview,setCoverPreview]=useState('');
   const [bookForm,setBookForm]=useState({title:'',description:'',genre:'Romance',cover_url:''});
@@ -180,6 +181,103 @@ export default function App(){
     setLoading(false);
     if(result.error)say(result.error.message);
     else say(authMode==='signup'?'Compte créé. Vérifie ton e-mail si la confirmation est activée.':'Connexion réussie.');
+  }
+
+  // Ajouter ou changer la photo de profil
+  async function uploadAvatar(event){
+    const file=event.target.files?.[0];
+    event.target.value='';
+    if(!file)return;
+
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      say('Choisis une image JPG, PNG ou WebP.');
+      return;
+    }
+
+    if(file.size>5*1024*1024){
+      say('La photo doit faire 5 Mo maximum.');
+      return;
+    }
+
+    if(!user||!configuredBackend){
+      say('Connecte-toi pour ajouter une photo.');
+      return;
+    }
+
+    setAvatarLoading(true);
+
+    const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path=`${user.id}/avatar.${extension}`;
+
+    const {error}=await supabase.storage.from('profile-photos').upload(path,file,{
+      upsert:true,
+      contentType:file.type,
+      cacheControl:'3600'
+    });
+
+    if(error){
+      setAvatarLoading(false);
+      say(`Photo non envoyée : ${error.message}`);
+      return;
+    }
+
+    const {data}=supabase.storage.from('profile-photos').getPublicUrl(path);
+    const avatarUrl=`${data.publicUrl}?t=${Date.now()}`;
+
+    const {error:updateError}=await supabase.auth.updateUser({
+      data:{avatar_url:avatarUrl}
+    });
+
+    setAvatarLoading(false);
+
+    if(updateError){
+      say(updateError.message);
+      return;
+    }
+
+    setSession(current=>current?{
+      ...current,
+      user:{
+        ...current.user,
+        user_metadata:{
+          ...current.user.user_metadata,
+          avatar_url:avatarUrl
+        }
+      }
+    }:current);
+
+    say('Photo de profil mise à jour !');
+  }
+
+  // Supprimer la photo de profil
+  async function removeAvatar(){
+    if(!user)return;
+
+    setAvatarLoading(true);
+
+    const {error}=await supabase.auth.updateUser({
+      data:{avatar_url:null}
+    });
+
+    setAvatarLoading(false);
+
+    if(error){
+      say(error.message);
+      return;
+    }
+
+    setSession(current=>current?{
+      ...current,
+      user:{
+        ...current.user,
+        user_metadata:{
+          ...current.user.user_metadata,
+          avatar_url:null
+        }
+      }
+    }:current);
+
+    say('Photo de profil supprimée.');
   }
 
   async function logout(){
@@ -799,7 +897,32 @@ export default function App(){
         <span className="eyebrow">TON ESPACE</span>
         <h1>Profil</h1>
         {user?<div className="panel">
-          <div className="avatar"><User/></div>
+          <div className="profile-avatar-wrap">
+            <div className="avatar profile-avatar">
+              {user.user_metadata?.avatar_url
+                ?<img src={user.user_metadata.avatar_url} alt="Photo de profil"/>
+                :<User/>}
+            </div>
+
+            <label className="secondary avatar-upload">
+              <Camera size={16}/>
+              {avatarLoading?'Enregistrement...':'Ajouter / changer la photo'}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={uploadAvatar}
+                disabled={avatarLoading}
+              />
+            </label>
+
+            {user.user_metadata?.avatar_url&&
+              <button className="text-link" onClick={removeAvatar} disabled={avatarLoading}>
+                Supprimer la photo
+              </button>}
+
+            <small className="tiny">JPG, PNG ou WebP · 5 Mo maximum.</small>
+          </div>
+
           <h2>{user.user_metadata?.display_name||'Membre ZYVORA'}</h2>
           <p className="muted">{user.email}</p>
           <div className="profile-links">
