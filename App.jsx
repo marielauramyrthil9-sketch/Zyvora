@@ -134,11 +134,92 @@ const [commentText,setCommentText]=useState('');
   }
   async function logout(){await supabase.auth.signOut();setSession(null);setPage('home');}
 
-  async function openBook(book){
-    setSelected(book);setPage('reader');setActiveChapter(null);setChapters([]);
-    if(configuredBackend&&!String(book.id).startsWith('demo-')){
-      const {data,error}=await supabase.from('chapters').select('*').eq('book_id',book.id).order('chapter_number');
-      if(error)say(error.message);else setChapters(data||[]);}
+   async function openBook(book){
+  setSelected(book);
+  setPage('reader');
+  setActiveChapter(null);
+  setChapters([]);
+  setLikes([]);
+  setComments([]);
+  setCommentText('');
+
+  if(configuredBackend&&!String(book.id).startsWith('demo-')){
+    const [chapterResult,likeResult,commentResult]=await Promise.all([
+      supabase.from('chapters').select('*').eq('book_id',book.id).order('chapter_number'),
+      supabase.from('book_likes').select('id,user_id').eq('book_id',book.id),
+      supabase.from('book_comments').select('*, profiles(display_name)').eq('book_id',book.id).order('created_at',{ascending:false})
+    ]);
+
+    if(chapterResult.error)say(chapterResult.error.message);
+    else setChapters(chapterResult.data||[]);
+
+    if(likeResult.error)say(likeResult.error.message);
+    else setLikes(likeResult.data||[]);
+
+    if(commentResult.error)say(commentResult.error.message);
+    else setComments(commentResult.data||[]);
+  }
+}
+
+async function toggleLike(){
+  if(!user){
+    say('Connecte-toi pour aimer une histoire.');
+    setPage('auth');
+    return;
+  }
+
+  const existing=likes.find(l=>l.user_id===user.id);
+
+  if(existing){
+    const {error}=await supabase.from('book_likes').delete().eq('id',existing.id);
+    if(error)say(error.message);
+    else setLikes(old=>old.filter(l=>l.id!==existing.id));
+  }else{
+    const {data,error}=await supabase.from('book_likes')
+      .insert({book_id:selected.id,user_id:user.id})
+      .select('id,user_id').single();
+
+    if(error)say(error.message);
+    else setLikes(old=>[...old,data]);
+  }
+}
+
+async function postComment(event){
+  event.preventDefault();
+
+  if(!user){
+    say('Connecte-toi pour commenter.');
+    setPage('auth');
+    return;
+  }
+
+  const body=commentText.trim();
+  if(!body)return;
+
+  const {data,error}=await supabase.from('book_comments')
+    .insert({book_id:selected.id,user_id:user.id,body})
+    .select('*, profiles(display_name)').single();
+
+  if(error){
+    say(`Commentaire impossible : ${error.message}`);
+    return;
+  }
+
+  setComments(old=>[data,...old]);
+  setCommentText('');
+  say('Commentaire publié !');
+}
+
+async function deleteComment(comment){
+  if(!user||comment.user_id!==user.id)return;
+
+  const {error}=await supabase.from('book_comments').delete().eq('id',comment.id);
+
+  if(error)say(error.message);
+  else{
+    setComments(old=>old.filter(c=>c.id!==comment.id));
+    say('Commentaire supprimé.');
+  }
   }
   async function saveProgress(bookId,chapterNumber){
     if(!user||!configuredBackend||String(bookId).startsWith('demo-'))return;
