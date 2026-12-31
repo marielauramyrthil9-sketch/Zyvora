@@ -32,6 +32,7 @@ export default function App(){
   const [authMode,setAuthMode]=useState('login');
   const [mobileNav,setMobileNav]=useState(false);
   const [studioTab,setStudioTab]=useState('all');
+  const [profileTab,setProfileTab]=useState('about');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [displayName,setDisplayName]=useState('');
@@ -126,7 +127,9 @@ export default function App(){
       alive=false;
       subscription.unsubscribe();
     };
-  },[]);  useEffect(()=>{loadBooks();},[session]);
+  },[]);
+
+  useEffect(()=>{loadBooks();},[session]);
 
   useEffect(()=>{
     if(user){loadMyBooks();loadLibrary();loadMessages();}
@@ -526,7 +529,8 @@ export default function App(){
       setLibrary(old=>exists?old.filter(id=>id!==book.id):[...old,book.id]);
       say(exists?'Histoire retirée de ta bibliothèque.':'Histoire ajoutée à ta bibliothèque.');
     }
-  }  async function createBook(event){
+  }
+    async function createBook(event){
     event.preventDefault();
     if(!user){say('Connecte-toi pour écrire.');setPage('auth');return;}
     if(!configuredBackend){say('Configure Supabase pour sauvegarder un livre.');return;}
@@ -689,7 +693,8 @@ export default function App(){
   const filteredMine=myBooks.filter(b=>studioTab==='all'?true:studioTab==='drafts'?!b.published:b.published);
   const featured=books[0]||demoBooks[0];
   const unreadCount=messages.filter(m=>m.recipient_id===user?.id&&!m.read_at).length;
-  const visibleMessages=messages.filter(m=>messageFilter==='received'?m.recipient_id===user?.id:m.sender_id===user?.id);
+  const sentCount=messages.filter(m=>m.sender_id===user?.id).length;
+  const publishedCount=myBooks.filter(b=>b.published).length;
   const nav=[['home','Accueil',BookOpen],['discover','Découvrir',Compass],['library','Bibliothèque',Library],['studio','Écrire',PenLine],['profile','Profil',User]];
 
   function go(next){
@@ -707,7 +712,8 @@ export default function App(){
     return <div className="app"><main><section className="auth-wrap"><div className="auth-card"><span className="eyebrow">ZYVORA</span><h1>Ouverture de ton univers…</h1><p className="muted">Vérification de ta connexion.</p></div></section></main></div>;
   }
 
-  return <div className="app">    <header className="topbar">
+  return <div className="app">
+    <header className="topbar">
       <button className="brand" onClick={()=>go('home')} aria-label="Accueil ZYVORA">
         <span className="brand-mark">Z</span>
         <span className="brand-word">ZYVORA<small>YOUR STORY. YOUR WORLD.</small></span>
@@ -777,8 +783,7 @@ export default function App(){
           <button className="secondary" onClick={()=>go('studio')}>Ouvrir mon espace d'écriture <PenLine size={17}/></button>
         </section>
       </>}
-
-      {page==='discover'&&<section className="section page-section">
+            {page==='discover'&&<section className="section page-section">
         <span className="eyebrow">TROUVE TON PROCHAIN COUP DE CŒUR</span>
         <h1>Découvrir</h1>
         <div className="searchbar"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher un livre, un auteur, un genre..."/>{query&&<button onClick={()=>setQuery('')}><X/></button>}</div>
@@ -805,7 +810,7 @@ export default function App(){
             <div className="studio-tabs">
               <button className={studioTab==='all'?'chosen':''} onClick={()=>setStudioTab('all')}>Toutes ({myBooks.length})</button>
               <button className={studioTab==='drafts'?'chosen':''} onClick={()=>setStudioTab('drafts')}>Brouillons ({myBooks.filter(b=>!b.published).length})</button>
-              <button className={studioTab==='published'?'chosen':''} onClick={()=>setStudioTab('published')}>Publiées ({myBooks.filter(b=>b.published).length})</button>
+              <button className={studioTab==='published'?'chosen':''} onClick={()=>setStudioTab('published')}>Publiées ({publishedCount})</button>
             </div>
             <button className="primary" onClick={()=>{setSelected(null);setPage('newbook');}}><Plus size={17}/> Nouvelle histoire</button>
           </div>
@@ -968,7 +973,7 @@ export default function App(){
         {!user?<Empty message="Connecte-toi pour accéder à tes messages." action="Se connecter" onClick={()=>go('auth')}/>:<>
           <div className="studio-tabs message-tabs">
             <button className={messageFilter==='received'?'chosen':''} onClick={()=>setMessageFilter('received')}>Reçus ({messages.filter(m=>m.recipient_id===user.id).length})</button>
-            <button className={messageFilter==='sent'?'chosen':''} onClick={()=>setMessageFilter('sent')}>Envoyés ({messages.filter(m=>m.sender_id===user.id).length})</button>
+            <button className={messageFilter==='sent'?'chosen':''} onClick={()=>setMessageFilter('sent')}>Envoyés ({sentCount})</button>
             <button className="secondary" onClick={loadMessages}>Actualiser</button>
           </div>
           {visibleMessages.length?<div className="message-list">{visibleMessages.map(m=><article className="message-card" key={m.id} onClick={()=>markRead(m)}>
@@ -1027,48 +1032,272 @@ export default function App(){
         </div>
       </section>}
 
-      {page==='profile'&&<section className="section page-section">
-        <span className="eyebrow">TON ESPACE</span>
-        <h1>Profil</h1>
-        {user?<div className="panel">
-          <div className="profile-avatar-wrap">
-            <div className="avatar profile-avatar">
-              {user.user_metadata?.avatar_url
-                ?<img src={user.user_metadata.avatar_url} alt="Photo de profil"/>
-                :<User/>}
+      {page==='profile'&&<section className="section page-section profile-page">
+        {!user?<Empty message="Connecte-toi pour accéder à ton profil." action="Se connecter" onClick={()=>go('auth')}/>:<>
+          <div style={{
+            position:'relative',
+            overflow:'hidden',
+            borderRadius:'22px',
+            padding:'28px 20px 24px',
+            marginBottom:'20px',
+            background:'linear-gradient(135deg,#211025 0%,#39213f 55%,#6a3448 100%)',
+            border:'1px solid rgba(209,173,112,.35)',
+            color:'#fff8ef',
+            textAlign:'center'
+          }}>
+            <div style={{
+              position:'absolute',
+              width:'190px',
+              height:'190px',
+              borderRadius:'50%',
+              background:'rgba(209,173,112,.10)',
+              top:'-95px',
+              right:'-55px'
+            }}/>
+            <div style={{
+              position:'absolute',
+              width:'140px',
+              height:'140px',
+              borderRadius:'50%',
+              border:'1px solid rgba(240,211,155,.18)',
+              bottom:'-85px',
+              left:'-45px'
+            }}/>
+            <span style={{
+              position:'relative',
+              display:'inline-block',
+              color:'#f0d39b',
+              fontSize:'11px',
+              letterSpacing:'3px',
+              marginBottom:'16px'
+            }}>MON UNIVERS ZYVORA</span>
+
+            <div style={{
+              position:'relative',
+              width:'104px',
+              height:'104px',
+              margin:'0 auto 14px',
+              borderRadius:'50%',
+              padding:'4px',
+              background:'linear-gradient(135deg,#f0d39b,#a77b42)',
+              boxShadow:'0 8px 28px rgba(0,0,0,.3)'
+            }}>
+              <div style={{
+                width:'100%',
+                height:'100%',
+                borderRadius:'50%',
+                overflow:'hidden',
+                background:'#f4ecdf',
+                color:'#39213f',
+                display:'flex',
+                alignItems:'center',
+                justifyContent:'center'
+              }}>
+                {user.user_metadata?.avatar_url
+                  ?<img src={user.user_metadata.avatar_url} alt="Photo de profil" style={{width:'100%',height:'100%',objectFit:'cover'}}/>
+                  :<User size={42}/>}
+              </div>
             </div>
 
-            <label className="secondary avatar-upload">
-              <Camera size={16}/>
-              {avatarLoading?'Enregistrement...':'Ajouter / changer la photo'}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={uploadAvatar}
-                disabled={avatarLoading}
-              />
-            </label>
+            <h1 style={{
+              position:'relative',
+              margin:'0 0 5px',
+              fontFamily:'Georgia,serif',
+              fontSize:'27px',
+              color:'#fff8ef'
+            }}>{user.user_metadata?.display_name||'Membre ZYVORA'}</h1>
+            <p style={{
+              position:'relative',
+              margin:'0',
+              color:'#d9ccdc',
+              fontSize:'13px',
+              overflowWrap:'anywhere'
+            }}>{user.email}</p>
 
-            {user.user_metadata?.avatar_url&&
-              <button className="text-link" onClick={removeAvatar} disabled={avatarLoading}>
-                Supprimer la photo
-              </button>}
-
-            <small className="tiny">JPG, PNG ou WebP · 5 Mo maximum.</small>
+            <div style={{
+              position:'relative',
+              display:'flex',
+              justifyContent:'center',
+              flexWrap:'wrap',
+              gap:'9px',
+              marginTop:'22px'
+            }}>
+              <label className="secondary avatar-upload" style={{
+                display:'inline-flex',
+                alignItems:'center',
+                gap:'7px',
+                cursor:'pointer',
+                borderColor:'rgba(240,211,155,.5)',
+                color:'#fff8ef',
+                background:'rgba(255,255,255,.08)'
+              }}>
+                <Camera size={16}/>
+                {avatarLoading?'Enregistrement...':'Modifier ma photo'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={uploadAvatar}
+                  disabled={avatarLoading}
+                  style={{display:'none'}}
+                />
+              </label>
+              {user.user_metadata?.avatar_url&&
+                <button className="secondary" onClick={removeAvatar} disabled={avatarLoading} style={{
+                  borderColor:'rgba(240,211,155,.35)',
+                  color:'#fff8ef',
+                  background:'rgba(255,255,255,.06)'
+                }}>Supprimer la photo</button>}
+            </div>
+            <small style={{position:'relative',display:'block',marginTop:'9px',color:'#d9ccdc',fontSize:'11px'}}>JPG, PNG ou WebP · 5 Mo maximum.</small>
           </div>
 
-          <h2>{user.user_metadata?.display_name||'Membre ZYVORA'}</h2>
-          <p className="muted">{user.email}</p>
-          <button className="secondary" onClick={enablePushNotifications}>
-            <Mail size={16}/> Activer les notifications sur cet appareil
-          </button>
-          <div className="profile-links">
-            <button className="secondary" onClick={()=>go('messages')}><Mail size={16}/> Messages {unreadCount?`(${unreadCount})`:''}</button>
-            <button className="secondary" onClick={()=>go('help')}><HelpCircle size={16}/> Centre d’aide</button>
-            <button className="secondary" onClick={()=>go('policies')}><ShieldCheck size={16}/> Règles et politiques</button>
+          <div style={{
+            display:'grid',
+            gridTemplateColumns:'repeat(3,minmax(0,1fr))',
+            gap:'10px',
+            marginBottom:'22px'
+          }}>
+            {[
+              {number:myBooks.length,label:'Histoires',icon:BookOpen},
+              {number:publishedCount,label:'Publiées',icon:BookMarked},
+              {number:library.length,label:'Bibliothèque',icon:Library}
+            ].map((item,index)=>{
+              const Icon=item.icon;
+              return <div key={item.label} style={{
+                minWidth:0,
+                padding:'16px 7px',
+                textAlign:'center',
+                borderRadius:'15px',
+                background:'var(--plum-dark,#1b0d1b)',
+                border:'1px solid rgba(209,173,112,.25)'
+              }}>
+                <Icon size={19} style={{color:'var(--gold,#d1ad70)',marginBottom:'7px'}}/>
+                <strong style={{display:'block',fontSize:'22px',color:'var(--cream,#fff8ef)'}}>{item.number}</strong>
+                <span style={{fontSize:'11px',color:'var(--cream-muted,#d9ccdc)'}}>{item.label}</span>
+              </div>;
+            })}
           </div>
-          <button className="secondary" onClick={logout}>Se déconnecter <LogOut size={17}/></button>
-        </div>:<Empty message="Connecte-toi pour accéder à ton profil." action="Se connecter" onClick={()=>go('auth')}/>}
+
+          <div style={{
+            display:'flex',
+            gap:'8px',
+            padding:'5px',
+            marginBottom:'17px',
+            borderRadius:'13px',
+            background:'var(--plum-dark,#1b0d1b)',
+            border:'1px solid rgba(209,173,112,.2)'
+          }}>
+            <button onClick={()=>setProfileTab('about')} style={{
+              flex:1,
+              border:0,
+              borderRadius:'9px',
+              padding:'12px 8px',
+              background:profileTab==='about'?'var(--plum-light,#39213f)':'transparent',
+              color:profileTab==='about'?'var(--gold-light,#f0d39b)':'var(--cream-muted,#d9ccdc)',
+              fontWeight:600,
+              cursor:'pointer'
+            }}>À propos</button>
+            <button onClick={()=>setProfileTab('messages')} style={{
+              flex:1,
+              border:0,
+              borderRadius:'9px',
+              padding:'12px 8px',
+              background:profileTab==='messages'?'var(--plum-light,#39213f)':'transparent',
+              color:profileTab==='messages'?'var(--gold-light,#f0d39b)':'var(--cream-muted,#d9ccdc)',
+              fontWeight:600,
+              cursor:'pointer'
+            }}>Messages {unreadCount>0?`(${unreadCount})`:''}</button>
+          </div>
+
+          {profileTab==='about'&&<>
+            <div className="panel" style={{marginBottom:'15px'}}>
+              <span className="eyebrow">BIENVENUE CHEZ TOI</span>
+              <h2 style={{marginTop:'8px'}}>Ton espace, tes histoires.</h2>
+              <p className="muted">Retrouve ici tes créations, tes lectures et les outils pour faire vivre ton univers littéraire.</p>
+              <div style={{display:'flex',flexWrap:'wrap',gap:'9px',marginTop:'16px'}}>
+                <button className="primary" onClick={()=>go('studio')}><PenLine size={16}/> Mes histoires</button>
+                <button className="secondary" onClick={()=>go('library')}><Library size={16}/> Ma bibliothèque</button>
+              </div>
+            </div>
+
+            <div className="panel" style={{marginBottom:'15px'}}>
+              <div className="section-heading" style={{marginBottom:'12px'}}>
+                <div><span className="eyebrow">MES CRÉATIONS</span><h3>Mes histoires récentes</h3></div>
+                <button className="text-link" onClick={()=>go('studio')}>Tout voir <ChevronRight size={15}/></button>
+              </div>
+              {myBooks.length>0
+                ?<div style={{display:'grid',gap:'12px'}}>
+                  {myBooks.slice(0,3).map(book=><div key={book.id} style={{
+                    display:'flex',
+                    alignItems:'center',
+                    gap:'12px',
+                    padding:'10px',
+                    borderRadius:'12px',
+                    background:'rgba(209,173,112,.07)'
+                  }}>
+                    <div style={{
+                      width:'48px',
+                      height:'62px',
+                      flexShrink:0,
+                      borderRadius:'7px',
+                      overflow:'hidden',
+                      display:'flex',
+                      alignItems:'center',
+                      justifyContent:'center',
+                      background:'var(--plum-light,#39213f)',
+                      color:'var(--gold,#d1ad70)'
+                    }}>
+                      {book.cover_url?<img src={book.cover_url} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<BookOpen size={22}/>}
+                    </div>
+                    <div style={{flex:1,minWidth:0}}>
+                      <strong style={{display:'block',color:'var(--cream,#fff8ef)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{book.title}</strong>
+                      <small className="muted">{book.published?'Publiée':'Brouillon'} · {book.genre}</small>
+                    </div>
+                    <button className="text-link" onClick={()=>openWriter(book)} aria-label={`Continuer ${book.title}`}><Edit3 size={17}/></button>
+                  </div>)}
+                </div>
+                :<p className="muted">Tu n’as pas encore écrit d’histoire. Ton premier manuscrit peut commencer aujourd’hui.</p>}
+              <button className="secondary full" style={{marginTop:'14px'}} onClick={()=>{setSelected(null);go('newbook');}}><Plus size={16}/> Créer une histoire</button>
+            </div>
+
+            <div className="panel" style={{marginBottom:'15px'}}>
+              <span className="eyebrow">PARAMÈTRES ET ASSISTANCE</span>
+              <div style={{display:'grid',gap:'9px',marginTop:'13px'}}>
+                <button className="secondary full" onClick={enablePushNotifications}><Mail size={17}/> Activer les notifications sur cet appareil</button>
+                <button className="secondary full" onClick={()=>go('messages')}><Mail size={17}/> Ma messagerie {unreadCount>0&&<span className="message-count">{unreadCount}</span>}</button>
+                <button className="secondary full" onClick={()=>go('help')}><HelpCircle size={17}/> Centre d’aide</button>
+                <button className="secondary full" onClick={()=>go('policies')}><ShieldCheck size={17}/> Règles et politiques</button>
+              </div>
+            </div>
+
+            <button className="secondary full" onClick={logout} style={{color:'#d98c91'}}><LogOut size={17}/> Se déconnecter</button>
+          </>}
+
+          {profileTab==='messages'&&<div className="panel">
+            <span className="eyebrow">TA BOÎTE DE RÉCEPTION</span>
+            <h2 style={{marginTop:'8px'}}>Tes échanges</h2>
+            <p className="muted">Retrouve les messages des lecteurs, les réponses et les propositions de sponsoring.</p>
+            <div style={{
+              display:'grid',
+              gridTemplateColumns:'repeat(2,minmax(0,1fr))',
+              gap:'10px',
+              margin:'18px 0'
+            }}>
+              <div style={{padding:'15px 10px',borderRadius:'12px',background:'rgba(209,173,112,.08)',textAlign:'center'}}>
+                <Mail size={20} style={{color:'var(--gold,#d1ad70)'}}/>
+                <strong style={{display:'block',fontSize:'23px',marginTop:'5px'}}>{messages.filter(m=>m.recipient_id===user.id).length}</strong>
+                <small className="muted">Messages reçus</small>
+              </div>
+              <div style={{padding:'15px 10px',borderRadius:'12px',background:'rgba(209,173,112,.08)',textAlign:'center'}}>
+                <Send size={20} style={{color:'var(--gold,#d1ad70)'}}/>
+                <strong style={{display:'block',fontSize:'23px',marginTop:'5px'}}>{sentCount}</strong>
+                <small className="muted">Messages envoyés</small>
+              </div>
+            </div>
+            {unreadCount>0&&<p style={{color:'var(--gold,#d1ad70)',fontSize:'13px'}}><Mail size={15} style={{verticalAlign:'middle'}}/> Tu as {unreadCount} message(s) non lu(s).</p>}
+            <button className="primary full" onClick={()=>go('messages')}><Mail size={17}/> Ouvrir ma messagerie <ChevronRight size={16}/></button>
+          </div>}
+        </>}
       </section>}
     </main>
 
