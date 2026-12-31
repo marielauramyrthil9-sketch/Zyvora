@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
 import {
@@ -19,7 +18,8 @@ const demoBooks = [
 
 export default function App(){
   const [session,setSession]=useState(null);
-  const [page,setPage]=useState('home');
+  const [authReady,setAuthReady]=useState(!configured);
+  const [page,setPage]=useState(configured?'auth':'home');
   const [books,setBooks]=useState(demoBooks);
   const [myBooks,setMyBooks]=useState([]);
   const [selected,setSelected]=useState(null);
@@ -94,13 +94,39 @@ export default function App(){
   }
 
   useEffect(()=>{
-    if(!configuredBackend)return;
-    supabase.auth.getSession().then(({data})=>setSession(data.session));
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,current)=>setSession(current));
-    return ()=>subscription.unsubscribe();
-  },[]);
+    if(!configuredBackend){
+      setAuthReady(true);
+      return;
+    }
 
-  useEffect(()=>{loadBooks();},[session]);
+    let alive=true;
+
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,current)=>{
+      if(!alive)return;
+      setSession(current);
+      setPage(current?'home':'auth');
+      setAuthReady(true);
+    });
+
+    supabase.auth.getSession().then(({data})=>{
+      if(!alive)return;
+      const current=data?.session||null;
+      setSession(current);
+      setPage(current?'home':'auth');
+      setAuthReady(true);
+    }).catch(()=>{
+      if(alive){
+        setSession(null);
+        setPage('auth');
+        setAuthReady(true);
+      }
+    });
+
+    return ()=>{
+      alive=false;
+      subscription.unsubscribe();
+    };
+  },[]);  useEffect(()=>{loadBooks();},[session]);
 
   useEffect(()=>{
     if(user){loadMyBooks();loadLibrary();loadMessages();}
@@ -369,10 +395,16 @@ export default function App(){
   async function logout(){
     await supabase.auth.signOut();
     setSession(null);
-    setPage('home');
+    setPage('auth');
   }
 
   async function openBook(book){
+    if(configuredBackend&&!user){
+      setPage('auth');
+      say('Connecte-toi pour découvrir les histoires.');
+      return;
+    }
+
     setSelected(book);
     setPage('reader');
     setActiveChapter(null);
@@ -494,9 +526,7 @@ export default function App(){
       setLibrary(old=>exists?old.filter(id=>id!==book.id):[...old,book.id]);
       say(exists?'Histoire retirée de ta bibliothèque.':'Histoire ajoutée à ta bibliothèque.');
     }
-  }
-
-  async function createBook(event){
+  }  async function createBook(event){
     event.preventDefault();
     if(!user){say('Connecte-toi pour écrire.');setPage('auth');return;}
     if(!configuredBackend){say('Configure Supabase pour sauvegarder un livre.');return;}
@@ -579,6 +609,7 @@ export default function App(){
     if(error)say(error.message);
     else{
       setMyBooks(old=>old.map(b=>b.id===selected.id?{...b,published:true}:b));
+      setSelected(old=>old?{...old,published:true}:old);
       say('Histoire publiée !');
       await loadBooks();
     }
@@ -662,13 +693,21 @@ export default function App(){
   const nav=[['home','Accueil',BookOpen],['discover','Découvrir',Compass],['library','Bibliothèque',Library],['studio','Écrire',PenLine],['profile','Profil',User]];
 
   function go(next){
+    if(configuredBackend&&!user&&next!=='auth'){
+      setPage('auth');
+      setMobileNav(false);
+      return;
+    }
     setPage(next);
     setMobileNav(false);
     window.scrollTo?.({top:0,behavior:'smooth'});
   }
 
-  return <div className="app">
-    <header className="topbar">
+  if(configuredBackend&&!authReady){
+    return <div className="app"><main><section className="auth-wrap"><div className="auth-card"><span className="eyebrow">ZYVORA</span><h1>Ouverture de ton univers…</h1><p className="muted">Vérification de ta connexion.</p></div></section></main></div>;
+  }
+
+  return <div className="app">    <header className="topbar">
       <button className="brand" onClick={()=>go('home')} aria-label="Accueil ZYVORA">
         <span className="brand-mark">Z</span>
         <span className="brand-word">ZYVORA<small>YOUR STORY. YOUR WORLD.</small></span>
