@@ -94,3 +94,150 @@ create policy "Users manage own progress" on public.reading_progress for all usi
 
 -- Storage: create a public bucket named "book-covers" in Supabase Storage.
 -- Restrict uploads to authenticated users using Storage policies in the dashboard.
+-- ==========================================
+-- ZYVORA : likes, commentaires et messages
+-- ==========================================
+
+create table if not exists public.book_likes (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.books(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique(book_id, user_id)
+);
+
+create table if not exists public.book_comments (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.books(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(trim(body)) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.author_messages (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  recipient_id uuid not null references public.profiles(id) on delete cascade,
+  book_id uuid references public.books(id) on delete set null,
+  kind text not null default 'message',
+  subject text not null default '',
+  body text not null,
+  read_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (sender_id <> recipient_id)
+);
+
+create index if not exists book_likes_book_idx
+on public.book_likes(book_id);
+
+create index if not exists book_comments_book_idx
+on public.book_comments(book_id);
+
+create index if not exists author_messages_recipient_idx
+on public.author_messages(recipient_id);
+
+alter table public.book_likes enable row level security;
+alter table public.book_comments enable row level security;
+alter table public.author_messages enable row level security;
+
+drop policy if exists "Likes are readable" on public.book_likes;
+create policy "Likes are readable"
+on public.book_likes for select using (true);
+
+drop policy if exists "Users add own likes" on public.book_likes;
+create policy "Users add own likes"
+on public.book_likes for insert
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users delete own likes" on public.book_likes;
+create policy "Users delete own likes"
+on public.book_likes for delete
+using (auth.uid() = user_id);
+
+drop policy if exists "Comments are readable" on public.book_comments;
+create policy "Comments are readable"
+on public.book_comments for select using (true);
+
+drop policy if exists "Users add own comments" on public.book_comments;
+create policy "Users add own comments"
+on public.book_comments for insert
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users edit own comments" on public.book_comments;
+create policy "Users edit own comments"
+on public.book_comments for update
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users delete own comments" on public.book_comments;
+create policy "Users delete own comments"
+on public.book_comments for delete
+using (auth.uid() = user_id);
+
+drop policy if exists "Users read their messages" on public.author_messages;
+create policy "Users read their messages"
+on public.author_messages for select
+using (auth.uid() = sender_id or auth.uid() = recipient_id);
+
+drop policy if exists "Users send messages" on public.author_messages;
+create policy "Users send messages"
+on public.author_messages for insert
+with check (auth.uid() = sender_id and sender_id <> recipient_id);
+
+drop policy if exists "Recipients mark messages read" on public.author_messages;
+create policy "Recipients mark messages read"
+on public.author_messages for update
+using (auth.uid() = recipient_id)
+with check (auth.uid() = recipient_id);
+
+-- Synchronisation des profils
+create or replace function public.sync_profile_metadata()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.profiles
+  set avatar_url = new.raw_user_meta_data->>'avatar_url',
+      display_name = coalesce(
+        nullif(new.raw_user_meta_data->>'display_name',''),
+        display_name
+      )
+  where id = new.id;
+  return new;
+end;
+$$;
+
+drop trigger if exists sync_profile_metadata_trigger on auth.users;
+create trigger sync_profile_metadata_trigger
+after update of raw_user_meta_data on auth.users
+for each row execute function public.sync_profile_metadata();
+
+-- Empêcher la publication sans chapitre non vide
+create or replace function public.check_book_before_publish()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.published = true and not exists (
+    select 1
+    from public.chapters c
+    where c.book_id = new.id
+      and char_length(trim(c.content)) > 0
+  ) then
+    raise exception
+      'Impossible de publier : ajoute et enregistre au moins un chapitre non vide.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists check_book_before_publish_trigger on public.books;
+create trigger check_book_before_publish_trigger
+before insert or update of published on public.books
+for each row
+when (new.published = true)
+execute function public.check_book_before_publish();
