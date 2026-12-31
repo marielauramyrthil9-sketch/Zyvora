@@ -693,6 +693,11 @@ export default function App(){
   const filteredMine=myBooks.filter(b=>studioTab==='all'?true:studioTab==='drafts'?!b.published:b.published);
   const featured=books[0]||demoBooks[0];
   const unreadCount=messages.filter(m=>m.recipient_id===user?.id&&!m.read_at).length;
+  const visibleMessages=messages.filter(m=>
+  messageFilter==='received'
+    ?m.recipient_id===user?.id
+    :m.sender_id===user?.id
+);
   const sentCount=messages.filter(m=>m.sender_id===user?.id).length;
   const publishedCount=myBooks.filter(b=>b.published).length;
   const nav=[['home','Accueil',BookOpen],['discover','Découvrir',Compass],['library','Bibliothèque',Library],['studio','Écrire',PenLine],['profile','Profil',User]];
