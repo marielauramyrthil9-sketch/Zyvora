@@ -172,6 +172,65 @@ export default function App(){
   },[user,configuredBackend,selected?.id]);
 
   async function authenticate(event){
+    
+function decodeVapidKey(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+
+async function enablePushNotifications() {
+  if (!user || !configuredBackend) {
+    say('Connecte-toi pour activer les notifications.');
+    return;
+  }
+
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    say('Navigateur incompatible avec les notifications push.');
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      say('Autorise les notifications dans ton navigateur.');
+      return;
+    }
+
+    const response = await fetch('/api/push/public-key', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Clé publique inaccessible.');
+
+    const { publicKey } = await response.json();
+    const registration = await navigator.serviceWorker.ready;
+
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(publicKey)
+      });
+    }
+
+    const { p256dh, auth } = subscription.toJSON().keys;
+
+    const { error } = await supabase.from('push_subscriptions').upsert({
+      user_id: user.id,
+      endpoint: subscription.endpoint,
+      p256dh,
+      auth
+    }, { onConflict: 'endpoint' });
+
+    if (error) throw error;
+
+    say('Notifications activées sur cet appareil.');
+  } catch (error) {
+    console.error(error);
+    say(error.message || 'Échec de l’activation des notifications.');
+  }
+}
+
     event.preventDefault();
     if(!configuredBackend){say('Connecte Supabase pour activer les comptes.');return;}
     setLoading(true);
