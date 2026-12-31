@@ -6,8 +6,24 @@ export default {
     if (url.pathname === '/api/health') {
       return Response.json({
         status: 'ok',
-        app: 'ZYVORA',
-        notifications: 'preparation'
+        app: 'ZYVORA'
+      });
+    }
+
+    if (url.pathname === '/api/push/public-key') {
+      if (!env.VAPID_PUBLIC_KEY) {
+        return Response.json(
+          { error: 'Clé publique non configurée' },
+          { status: 500 }
+        );
+      }
+
+      return Response.json({
+        publicKey: env.VAPID_PUBLIC_KEY
+      }, {
+        headers: {
+          'Cache-Control': 'no-store'
+        }
       });
     }
 
