@@ -993,6 +993,9 @@ async function enablePushNotifications() {
 
           <h2>{user.user_metadata?.display_name||'Membre ZYVORA'}</h2>
           <p className="muted">{user.email}</p>
+          <button className="secondary" onClick={enablePushNotifications}>
+  <Mail size={16}/> Activer les notifications sur cet appareil
+</button>
           <div className="profile-links">
             <button className="secondary" onClick={()=>go('messages')}><Mail size={16}/> Messages {unreadCount?`(${unreadCount})`:''}</button>
             <button className="secondary" onClick={()=>go('help')}><HelpCircle size={16}/> Centre d’aide</button>
