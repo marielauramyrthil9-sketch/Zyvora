@@ -1,3 +1,4 @@
+
 const CACHE_NAME = 'zyvora-android-v1';
 
 self.addEventListener('install', () => {
