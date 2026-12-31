@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
 import {
@@ -200,9 +199,7 @@ export default function App(){
         return;
       }
 
-      const response = await fetch('/api/push/public-key', {
-        cache: 'no-store'
-      });
+      const response = await fetch('/api/push/public-key', { cache: 'no-store' });
 
       if (!response.ok) {
         throw new Error('Clé publique inaccessible.');
@@ -211,10 +208,11 @@ export default function App(){
       const { publicKey } = await response.json();
 
       if (!publicKey) {
-        throw new Error('Clé publique manquante.');
+        throw new Error('Clé publique VAPID manquante.');
       }
 
       const registration = await navigator.serviceWorker.ready;
+
       let subscription = await registration.pushManager.getSubscription();
 
       if (!subscription) {
@@ -248,7 +246,6 @@ export default function App(){
     }
   }
 
-  // Connexion et création de compte
   async function authenticate(event){
     event.preventDefault();
 
