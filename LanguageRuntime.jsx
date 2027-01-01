@@ -22,7 +22,6 @@ const rows = [
   ['Drame','Drama','Drama','Dram'],
   ['Jeunesse','Young Adult','Juvenil','Jèn'],
   ['Accueil','Home','Inicio','Akèy'],
-  ['Accueil','Home','Inicio','Akèy'],
   ['Découvrir','Discover','Descubrir','Dekouvri'],
   ['Bibliothèque','Library','Biblioteca','Bibliyotèk'],
   ['Écrire','Write','Escribir','Ekri'],
@@ -34,7 +33,6 @@ const rows = [
   ['UN ESPACE POUR LES HISTOIRES QUI RESTENT','A SPACE FOR STORIES THAT STAY','UN ESPACIO PARA HISTORIAS QUE PERDURAN','YON ESPAS POU ISTWA KI RETE'],
   ['SÉLECTION ZYVORA','ZYVORA SELECTION','SELECCIÓN ZYVORA','SELEKSYON ZYVORA'],
   ['À LA UNE','FEATURED','DESTACADO','AN VEDET'],
-  ['Lire l’histoire','Read the story','Leer la historia','Li istwa a'],
   ['À DÉCOUVRIR','DISCOVER','PARA DESCUBRIR','POU DEKOUVRI'],
   ['Des histoires pour toi','Stories for you','Historias para ti','Istwa pou ou'],
   ['Tout voir','See all','Ver todo','Gade tout'],
@@ -46,7 +44,8 @@ const rows = [
   ['Le prochain univers pourrait être le tien.','The next world could be yours.','El próximo universo podría ser tuyo.','Pwochen linivè a kapab pou ou.'],
   ['Crée ton histoire, façonne tes personnages et partage ton imagination.','Create your story, shape your characters and share your imagination.','Crea tu historia, da forma a tus personajes y comparte tu imaginación.','Kreye istwa ou, fòme pèsonaj ou yo epi pataje imajinasyon ou.'],
   ['Ouvrir mon espace d’écriture','Open my writing space','Abrir mi espacio de escritura','Louvri espas ekriti mwen'],
-  ['TROUVE TON PROCHAIN COUP DE CŒUR','FIND YOUR NEXT FAVORITE','ENCUENTRA TU PRÓXIMA HISTORIA FAVORITA','JWENN PWOCHEN ISTWA OU PRAL RENMEN AN'],
+  ["Ouvrir mon espace d'écriture",'Open my writing space','Abrir mi espacio de escritura','Louvri espas ekriti mwen'],
+  ['TROUVE TON PROCHAIN COUP DE CŒUR','FIND YOUR NEXT FAVORITE','ENCUENTRA TU PRÓXIMA HISTORIA FAVORITA','JWENN PW OCHEN ISTWA OU PRAL RENMEN AN'],
   ['Ma bibliothèque','My Library','Mi biblioteca','Bibliyotèk mwen'],
   ['Tes histoires enregistrées et tes lectures en cours.','Your saved stories and current reads.','Tus historias guardadas y lecturas actuales.','Istwa ou anrejistre yo ak sa w ap li kounye a.'],
   ['Ta bibliothèque est vide. Découvre une histoire et ajoute-la ici.','Your library is empty. Discover a story and add it here.','Tu biblioteca está vacía. Descubre una historia y añádela aquí.','Bibliyotèk ou vid. Dekouvri yon istwa epi ajoute l la.'],
@@ -113,8 +112,6 @@ const rows = [
   ['Écris ton commentaire...','Write your comment...','Escribe tu comentario...','Ekri kòmantè ou...'],
   ['Commenter','Comment','Comentar','Kòmante'],
   ['Aucun commentaire pour le moment. Sois le premier à commenter !','No comments yet. Be the first to comment!','Todavía no hay comentarios. ¡Sé el primero en comentar!','Pa gen kòmantè pou kounye a. Se ou ki ka premye moun ki kòmante!'],
-  ['Supprimer','Delete','Eliminar','Efase'],
-  ['Aucun chapitre disponible pour le moment.','No chapters available at the moment.','No hay capítulos disponibles por el momento.','Pa gen chapit ki disponib pou kounye a.'],
   ['Tu es à jour : aucun autre chapitre pour le moment.','You are up to date: no more chapters for now.','Estás al día: no hay más capítulos por ahora.','Ou rive nan dènye chapit la pou kounye a.'],
 
   // Messagerie
@@ -131,6 +128,8 @@ const rows = [
   ['ÉCHANGES PRIVÉS','PRIVATE MESSAGES','MENSAJES PRIVADOS','MESAJ PRIVE'],
   ['Reçus','Received','Recibidos','Resevwa'],
   ['Envoyés','Sent','Enviados','Voye'],
+  ['Toutes','All','Todas','Tout'],
+  ['Brouillons','Drafts','Borradores','Bouyon'],
   ['Actualiser','Refresh','Actualizar','Rafrechi'],
   ['MESSAGE','MESSAGE','MENSAJE','MESAJ'],
   ['(Sans objet)','(No subject)','(Sin asunto)','(San sijè)'],
@@ -138,6 +137,45 @@ const rows = [
   ['Reçu dans ta boîte','Received in your inbox','Recibido en tu bandeja','Resevwa nan bwat ou'],
   ['Répondre','Reply','Responder','Reponn'],
   ['Non lu','Unread','No leído','Pa li'],
+
+  // Compteurs de messagerie et d'écriture
+  ['Reçus (1)','Received (1)','Recibidos (1)','Resevwa (1)'],
+  ['Envoyés (1)','Sent (1)','Enviados (1)','Voye (1)'],
+  ['Toutes (1)','All (1)','Todas (1)','Tout (1)'],
+  ['Brouillons (0)','Drafts (0)','Borradores (0)','Bouyon (0)'],
+  ['Publiées (1)','Published (1)','Publicadas (1)','Pibliye (1)'],
+  ['Ton histoire','Your story','Tu historia','Istwa ou'],
+
+  // Textes complets des règles de ZYVORA
+  ['Les insultes ciblées, le harcèlement, les menaces, la discrimination et la divulgation d’informations privées sans autorisation ne sont pas acceptés.',
+   'Targeted insults, harassment, threats, discrimination and sharing private information without permission are not allowed.',
+   'No se permiten los insultos dirigidos, el acoso, las amenazas, la discriminación ni la divulgación de información privada sin autorización.',
+   'Nou pa aksepte jouman ki vize yon moun, arasman, menas, diskriminasyon oswa pataj enfòmasyon prive san pèmisyon.'],
+
+  ['Publie uniquement des textes, images et couvertures que tu as créés ou que tu as le droit d’utiliser. Ne copie pas le travail d’un autre auteur en prétendant qu’il est tien.',
+   'Only publish texts, images and covers that you created or have permission to use. Do not copy another author’s work and claim it as your own.',
+   'Publica únicamente textos, imágenes y portadas que hayas creado o que tengas derecho a utilizar. No copies el trabajo de otro autor haciéndolo pasar por tuyo.',
+   'Pibliye sèlman tèks, imaj ak kouvèti ou kreye oswa ou gen dwa itilize. Pa kopye travay yon lòt otè pou fè kwè se travay pa ou.'],
+
+  ['Présente honnêtement le genre et la nature de ton histoire. Les contenus sensibles doivent être signalés clairement. N’utilise pas ZYVORA pour publier des contenus illégaux ou menacer quelqu’un.',
+   'Describe the genre and nature of your story honestly. Sensitive content must be clearly labelled. Do not use ZYVORA to publish illegal content or threaten anyone.',
+   'Presenta honestamente el género y la naturaleza de tu historia. El contenido sensible debe indicarse claramente. No utilices ZYVORA para publicar contenido ilegal ni amenazar a nadie.',
+   'Prezante jan ak nati istwa ou avèk onètete. Fòk ou make kontni sansib yo byen klè. Pa itilize ZYVORA pou pibliye kontni ilegal oswa menase pèsonn.'],
+
+  ['Les messages doivent rester respectueux. Les propositions de partenariat doivent être honnêtes et préciser les attentes. Ne partage jamais tes mots de passe, codes de connexion ou informations bancaires dans une conversation.',
+   'Messages must remain respectful. Partnership proposals must be honest and clearly state expectations. Never share your passwords, login codes or banking information in a conversation.',
+   'Los mensajes deben ser respetuosos. Las propuestas de colaboración deben ser honestas y especificar las expectativas. Nunca compartas tus contraseñas, códigos de acceso ni información bancaria en una conversación.',
+   'Mesaj yo dwe rete respekte moun. Pwopozisyon patenarya yo dwe onèt epi esplike sa chak moun ap atann. Pa janm pataje modpas, kòd koneksyon oswa enfòmasyon labank ou nan yon konvèsasyon.'],
+
+  ['ZYVORA se réserve le droit d’examiner les signalements et de limiter les contenus ou comptes qui enfreignent les règles, selon les moyens disponibles.',
+   'ZYVORA reserves the right to review reports and restrict content or accounts that violate the rules, depending on available resources.',
+   'ZYVORA se reserva el derecho de revisar las denuncias y limitar el contenido o las cuentas que infrinjan las reglas, según los medios disponibles.',
+   'ZYVORA rezève dwa pou egzamine plent yo epi limite kontni oswa kont ki pa respekte règ yo, selon mwayen ki disponib.'],
+
+  ['Ces règles constituent une première base et pourront être mises à jour. L’utilisation de la plateforme implique le respect des règles en vigueur.',
+   'These rules are an initial foundation and may be updated. Using the platform means agreeing to follow the current rules.',
+   'Estas reglas constituyen una base inicial y podrán actualizarse. El uso de la plataforma implica respetar las reglas vigentes.',
+   'Règ sa yo se yon premye baz epi yo kapab chanje. Lè ou itilize platfòm nan, sa vle di ou dakò respekte règ ki an vigè yo.'],
 
   // Centre d'aide et règles
   ['ASSISTANCE ZYVORA','ZYVORA SUPPORT','ASISTENCIA ZYVORA','ASISTANS ZYVORA'],
@@ -155,7 +193,6 @@ const rows = [
   ['Besoin d’aide ?','Need help?','¿Necesitas ayuda?','Ou bezwen èd?'],
   ['Le centre d’aide de ZYVORA sera enrichi au fur et à mesure du développement. Ne partage jamais ton mot de passe avec quelqu’un.','The ZYVORA Help Center will grow as development continues. Never share your password with anyone.','El Centro de ayuda de ZYVORA se ampliará a medida que avance el desarrollo. Nunca compartas tu contraseña.','Sant èd ZYVORA a ap vin pi konplè pandan devlopman an ap kontinye. Pa janm pataje modpas ou ak pèsonn.'],
   ['COMMUNAUTÉ ET CONFIANCE','COMMUNITY AND TRUST','COMUNIDAD Y CONFIANZA','KOMINOTE AK KONFYANS'],
-  ['Règles et politiques','Rules and Policies','Reglas y políticas','Règ ak règleman'],
   ['Version initiale des règles de la communauté ZYVORA. Elles seront précisées avant l’ouverture publique complète.','Initial version of the ZYVORA community rules. They will be refined before the full public launch.','Versión inicial de las reglas de la comunidad ZYVORA. Se precisarán antes del lanzamiento público completo.','Premye vèsyon règ kominote ZYVORA yo. N ap presize yo anvan platfòm nan ouvri nèt pou piblik la.'],
   ['1. Respect de la communauté','1. Respect the community','1. Respeto a la comunidad','1. Respekte kominote a'],
   ['2. Droits d’auteur','2. Copyright','2. Derechos de autor','2. Dwa otè'],
@@ -196,8 +233,6 @@ const rows = [
   ['Découvrir des histoires','Discover stories','Descubrir historias','Dekouvri istwa'],
   ['Ouvrir la messagerie','Open messages','Abrir mensajes','Louvri mesaj yo'],
   ['Accéder à mes conversations','Open my conversations','Acceder a mis conversaciones','Ale nan konvèsasyon mwen yo'],
-  ['Reçus','Received','Recibidos','Resevwa'],
-  ['Envoyés','Sent','Enviados','Voye'],
   ['Non lus','Unread','No leídos','Pa li'],
   ['Les histoires nous rapprochent.','Stories bring us closer.','Las historias nos acercan.','Istwa yo fè nou vin pi pwòch.'],
   ['Se déconnecter','Log out','Cerrar sesión','Dekonekte'],
