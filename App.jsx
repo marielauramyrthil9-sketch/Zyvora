@@ -793,8 +793,8 @@ const t = translations[language] || translations.fr;
         {nav.map(([id,label,Icon])=><button key={id} className={page===id?'nav active':'nav'} onClick={()=>go(id)}><Icon size={17}/>{label}</button>)}
       </div>
       <div className="top-actions">
-        {user&&<button className="icon-btn message-icon" onClick={()=>go('messages')} title="Messages"><Mail size={18}/>{unreadCount>0&&<span className="message-count">{unreadCount}</span>}</button>}
-        {user?<button className="icon-btn" onClick={()=>go('settings')} title="Paramètres"><Settings size={19}/></button>:<button className="login-btn" onClick={()=>go('auth')}>Connexion</button>}
+        {user&&<button className="icon-btn message-icon" onClick={()=>go('messages')} title={t.messages}><Mail size={18}/>{unreadCount>0&&<span className="message-count">{unreadCount}</span>}</button>}
+{user?<button className="icon-btn" onClick={()=>go('settings')} title={t.settings}><Settings size={19}/></button>:<button className="login-btn" onClick={()=>go('auth')}>{t.login}</button>}
         <button className="icon-btn mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Ouvrir le menu">{mobileNav?<X/>:<Menu/>}</button>
       </div>
     </header>
