@@ -5,6 +5,7 @@ const rows = [
   // Navigation et accueil
   ['Publiée','Published','Publicada','Pibliye'],
   ['Auteur','Author','Autor','Otè'],
+  ['Lire','Read','Leer','Li'],
   ['Lire l’histoire','Read the story','Leer la historia','Li istwa a'],
   ["Lire l'histoire",'Read the story','Leer la historia','Li istwa a'],
   ['Explorar géneros','Explore genres','Explorar géneros','Eksplore kategori yo'],
@@ -45,7 +46,7 @@ const rows = [
   ['Crée ton histoire, façonne tes personnages et partage ton imagination.','Create your story, shape your characters and share your imagination.','Crea tu historia, da forma a tus personajes y comparte tu imaginación.','Kreye istwa ou, fòme pèsonaj ou yo epi pataje imajinasyon ou.'],
   ['Ouvrir mon espace d’écriture','Open my writing space','Abrir mi espacio de escritura','Louvri espas ekriti mwen'],
   ["Ouvrir mon espace d'écriture",'Open my writing space','Abrir mi espacio de escritura','Louvri espas ekriti mwen'],
-  ['TROUVE TON PROCHAIN COUP DE CŒUR','FIND YOUR NEXT FAVORITE','ENCUENTRA TU PRÓXIMA HISTORIA FAVORITA','JWENN PW OCHEN ISTWA OU PRAL RENMEN AN'],
+  ['TROUVE TON PROCHAIN COUP DE CŒUR','FIND YOUR NEXT FAVORITE','ENCUENTRA TU PRÓXIMA HISTORIA FAVORITA','JWENN PWOCHEN ISTWA OU PRAL RENMEN AN'],
   ['Ma bibliothèque','My Library','Mi biblioteca','Bibliyotèk mwen'],
   ['Tes histoires enregistrées et tes lectures en cours.','Your saved stories and current reads.','Tus historias guardadas y lecturas actuales.','Istwa ou anrejistre yo ak sa w ap li kounye a.'],
   ['Ta bibliothèque est vide. Découvre une histoire et ajoute-la ici.','Your library is empty. Discover a story and add it here.','Tu biblioteca está vacía. Descubre una historia y añádela aquí.','Bibliyotèk ou vid. Dekouvri yon istwa epi ajoute l la.'],
@@ -128,8 +129,6 @@ const rows = [
   ['ÉCHANGES PRIVÉS','PRIVATE MESSAGES','MENSAJES PRIVADOS','MESAJ PRIVE'],
   ['Reçus','Received','Recibidos','Resevwa'],
   ['Envoyés','Sent','Enviados','Voye'],
-  ['Toutes','All','Todas','Tout'],
-  ['Brouillons','Drafts','Borradores','Bouyon'],
   ['Actualiser','Refresh','Actualizar','Rafrechi'],
   ['MESSAGE','MESSAGE','MENSAJE','MESAJ'],
   ['(Sans objet)','(No subject)','(Sin asunto)','(San sijè)'],
@@ -138,40 +137,27 @@ const rows = [
   ['Répondre','Reply','Responder','Reponn'],
   ['Non lu','Unread','No leído','Pa li'],
 
-  // Compteurs de messagerie et d'écriture
-  ['Reçus (1)','Received (1)','Recibidos (1)','Resevwa (1)'],
-  ['Envoyés (1)','Sent (1)','Enviados (1)','Voye (1)'],
-  ['Toutes (1)','All (1)','Todas (1)','Tout (1)'],
-  ['Brouillons (0)','Drafts (0)','Borradores (0)','Bouyon (0)'],
-  ['Publiées (1)','Published (1)','Publicadas (1)','Pibliye (1)'],
-  ['Ton histoire','Your story','Tu historia','Istwa ou'],
-
   // Textes complets des règles de ZYVORA
   ['Les insultes ciblées, le harcèlement, les menaces, la discrimination et la divulgation d’informations privées sans autorisation ne sont pas acceptés.',
    'Targeted insults, harassment, threats, discrimination and sharing private information without permission are not allowed.',
    'No se permiten los insultos dirigidos, el acoso, las amenazas, la discriminación ni la divulgación de información privada sin autorización.',
    'Nou pa aksepte jouman ki vize yon moun, arasman, menas, diskriminasyon oswa pataj enfòmasyon prive san pèmisyon.'],
-
   ['Publie uniquement des textes, images et couvertures que tu as créés ou que tu as le droit d’utiliser. Ne copie pas le travail d’un autre auteur en prétendant qu’il est tien.',
    'Only publish texts, images and covers that you created or have permission to use. Do not copy another author’s work and claim it as your own.',
    'Publica únicamente textos, imágenes y portadas que hayas creado o que tengas derecho a utilizar. No copies el trabajo de otro autor haciéndolo pasar por tuyo.',
    'Pibliye sèlman tèks, imaj ak kouvèti ou kreye oswa ou gen dwa itilize. Pa kopye travay yon lòt otè pou fè kwè se travay pa ou.'],
-
   ['Présente honnêtement le genre et la nature de ton histoire. Les contenus sensibles doivent être signalés clairement. N’utilise pas ZYVORA pour publier des contenus illégaux ou menacer quelqu’un.',
    'Describe the genre and nature of your story honestly. Sensitive content must be clearly labelled. Do not use ZYVORA to publish illegal content or threaten anyone.',
    'Presenta honestamente el género y la naturaleza de tu historia. El contenido sensible debe indicarse claramente. No utilices ZYVORA para publicar contenido ilegal ni amenazar a nadie.',
    'Prezante jan ak nati istwa ou avèk onètete. Fòk ou make kontni sansib yo byen klè. Pa itilize ZYVORA pou pibliye kontni ilegal oswa menase pèsonn.'],
-
   ['Les messages doivent rester respectueux. Les propositions de partenariat doivent être honnêtes et préciser les attentes. Ne partage jamais tes mots de passe, codes de connexion ou informations bancaires dans une conversation.',
    'Messages must remain respectful. Partnership proposals must be honest and clearly state expectations. Never share your passwords, login codes or banking information in a conversation.',
    'Los mensajes deben ser respetuosos. Las propuestas de colaboración deben ser honestas y especificar las expectativas. Nunca compartas tus contraseñas, códigos de acceso ni información bancaria en una conversación.',
    'Mesaj yo dwe rete respekte moun. Pwopozisyon patenarya yo dwe onèt epi esplike sa chak moun ap atann. Pa janm pataje modpas, kòd koneksyon oswa enfòmasyon labank ou nan yon konvèsasyon.'],
-
   ['ZYVORA se réserve le droit d’examiner les signalements et de limiter les contenus ou comptes qui enfreignent les règles, selon les moyens disponibles.',
    'ZYVORA reserves the right to review reports and restrict content or accounts that violate the rules, depending on available resources.',
    'ZYVORA se reserva el derecho de revisar las denuncias y limitar el contenido o las cuentas que infrinjan las reglas, según los medios disponibles.',
    'ZYVORA rezève dwa pou egzamine plent yo epi limite kontni oswa kont ki pa respekte règ yo, selon mwayen ki disponib.'],
-
   ['Ces règles constituent une première base et pourront être mises à jour. L’utilisation de la plateforme implique le respect des règles en vigueur.',
    'These rules are an initial foundation and may be updated. Using the platform means agreeing to follow the current rules.',
    'Estas reglas constituyen una base inicial y podrán actualizarse. El uso de la plataforma implica respetar las reglas vigentes.',
@@ -338,6 +324,16 @@ export default function LanguageRuntime({ language = 'fr' }) {
 
     const translate = value => {
       const clean = normalize(value);
+
+      // Reconnaît les compteurs même si le nombre change.
+      const countMatch = clean.match(
+        /^(Toutes|Brouillons|Publiées|Reçus|Envoyés)\s*\((\d+)\)$/
+      );
+
+      if (countMatch && dictionary[countMatch[1]]) {
+        return `${dictionary[countMatch[1]]} (${countMatch[2]})`;
+      }
+
       const source = dictionary[clean]
         ? clean
         : reverse.get(clean) || clean;
