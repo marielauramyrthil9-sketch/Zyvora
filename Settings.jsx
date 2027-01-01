@@ -4,7 +4,7 @@ import {
   ArrowLeft, User, ShieldCheck, Bell, BookOpen, Moon, Sun,
   Palette, Globe, VolumeX, Ban, Crown, Info, HelpCircle,
   FileText, LogOut, ChevronRight, Check, Minus, Plus,
-  Lock, Eye, X
+  Lock, X
 } from 'lucide-react';
 
 const readSaved = (key, fallback) => {
@@ -15,6 +15,13 @@ const readSaved = (key, fallback) => {
     return fallback;
   }
 };
+
+const languages = [
+  { value: 'fr', label: 'Français', native: 'Français' },
+  { value: 'en', label: 'Anglais', native: 'English' },
+  { value: 'es', label: 'Espagnol', native: 'Español' },
+  { value: 'ht', label: 'Créole haïtien', native: 'Kreyòl ayisyen' }
+];
 
 const themes = {
   prune: {
@@ -82,6 +89,17 @@ export default function Settings({
   const [hidePreviews, setHidePreviews] = useState(() =>
     readSaved('zyvora-hide-previews', false)
   );
+  const [language, setLanguage] = useState(() =>
+    localStorage.getItem('zyvora-language') || 'fr'
+  );
+
+  const selectedLanguage =
+    languages.find(item => item.value === language) || languages[0];
+
+  const changeLanguage = value => {
+    setLanguage(value);
+    localStorage.setItem('zyvora-language', value);
+  };
 
   useEffect(() => {
     localStorage.setItem('zyvora-dark-mode', JSON.stringify(darkMode));
@@ -102,14 +120,8 @@ export default function Settings({
     });
 
     root.dataset.zyvoraTheme = darkMode ? 'dark' : 'light';
-    root.style.setProperty(
-      '--zyvora-reader-size',
-      `${fontSize}px`
-    );
-    root.style.setProperty(
-      '--zyvora-reader-line',
-      String(lineSpacing)
-    );
+    root.style.setProperty('--zyvora-reader-size', `${fontSize}px`);
+    root.style.setProperty('--zyvora-reader-line', String(lineSpacing));
 
     const readerColors = {
       cream: '#f4ecdf',
@@ -172,7 +184,9 @@ export default function Settings({
         {
           icon: darkMode ? Moon : Sun,
           title: 'Mode sombre',
-          description: darkMode ? 'Le mode sombre est activé' : 'Le mode clair est activé',
+          description: darkMode
+            ? 'Le mode sombre est activé'
+            : 'Le mode clair est activé',
           value: darkMode ? 'Activé' : 'Désactivé',
           action: () => setDarkMode(value => !value)
         },
@@ -186,7 +200,7 @@ export default function Settings({
           icon: Globe,
           title: 'Langue de l’application',
           description: 'Langue actuelle',
-          value: 'Français',
+          value: selectedLanguage.native,
           action: () => openPanel('language')
         }
       ]
@@ -264,9 +278,7 @@ export default function Settings({
   };
 
   const changeFontSize = amount => {
-    setFontSize(current =>
-      Math.min(26, Math.max(14, current + amount))
-    );
+    setFontSize(current => Math.min(26, Math.max(14, current + amount)));
   };
 
   const renderPanel = () => {
@@ -468,7 +480,9 @@ export default function Settings({
             <div className="settings-option settings-switch-row">
               <span>
                 <strong>Masquer les aperçus de lecture</strong>
-                <small>Masquer les aperçus dans cette interface lorsqu’ils seront pris en charge.</small>
+                <small>
+                  Masquer les aperçus dans cette interface lorsqu’ils seront pris en charge.
+                </small>
               </span>
               <input
                 type="checkbox"
@@ -553,14 +567,35 @@ export default function Settings({
 
         {activePanel === 'language' && (
           <div className="settings-panel-content">
+            <p className="muted">
+              Choisis la langue que tu souhaites utiliser sur ZYVORA.
+            </p>
+
             <div className="settings-choice-list">
-              <button type="button" className="selected" disabled>
-                Français <Check size={16} />
-              </button>
-              <p className="settings-note">
-                Le français est actuellement la seule langue disponible.
-              </p>
+              {languages.map(option => (
+                <button
+                  type="button"
+                  key={option.value}
+                  className={language === option.value ? 'selected' : ''}
+                  onClick={() => changeLanguage(option.value)}
+                >
+                  <span>
+                    <strong>{option.native}</strong>
+                    {option.value !== 'fr' && (
+                      <small className="settings-language-label">
+                        {option.label}
+                      </small>
+                    )}
+                  </span>
+                  {language === option.value && <Check size={18} />}
+                </button>
+              ))}
             </div>
+
+            <p className="settings-note">
+              Ton choix est enregistré sur cet appareil. La traduction complète
+              des pages de ZYVORA sera activée dans une prochaine étape.
+            </p>
           </div>
         )}
 
@@ -770,6 +805,16 @@ export default function Settings({
         .settings-choice-list button:disabled {
           opacity: 1;
           cursor: default;
+        }
+
+        .settings-choice-list button > span:first-child {
+          display: grid;
+          gap: 4px;
+        }
+
+        .settings-language-label {
+          font-size: .8rem;
+          opacity: .7;
         }
 
         .settings-reading-preview {
