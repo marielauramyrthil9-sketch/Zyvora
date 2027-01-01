@@ -26,7 +26,10 @@ const translations = {
     password: "Mot de passe",
     createAccount: "Créer mon compte",
     signIn: "Se connecter",
-    noAccount: "Pas encore de compte ? Inscris-toi"
+    noAccount: "Pas encore de compte ? Inscris-toi",
+    all: "Toutes",
+    drafts: "Brouillons",
+    published: "Publiées"
   },
 
   en: {
@@ -55,7 +58,10 @@ const translations = {
     password: "Password",
     createAccount: "Create my account",
     signIn: "Log in",
-    noAccount: "Don't have an account? Sign up"
+    noAccount: "Don't have an account? Sign up",
+    all: "All",
+    drafts: "Drafts",
+    published: "Published"
   },
 
   es: {
@@ -84,7 +90,10 @@ const translations = {
     password: "Contraseña",
     createAccount: "Crear mi cuenta",
     signIn: "Iniciar sesión",
-    noAccount: "¿Aún no tienes cuenta? Regístrate"
+    noAccount: "¿Aún no tienes cuenta? Regístrate",
+    all: "Todas",
+    drafts: "Borradores",
+    published: "Publicadas"
   },
 
   ht: {
@@ -113,7 +122,10 @@ const translations = {
     password: "Modpas",
     createAccount: "Kreye kont mwen",
     signIn: "Konekte",
-    noAccount: "Ou poko gen kont? Enskri"
+    noAccount: "Ou poko gen kont? Enskri",
+    all: "Tout",
+    drafts: "Bouyon",
+    published: "Pibliye"
   }
 };
 
