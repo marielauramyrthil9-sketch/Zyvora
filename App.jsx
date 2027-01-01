@@ -1,4 +1,4 @@
-
+import translations from './translations';
 import SettingsPage from './Settings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
