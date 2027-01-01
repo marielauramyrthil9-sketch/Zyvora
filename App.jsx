@@ -760,7 +760,13 @@ const t = translations[language] || translations.fr;
   );
   const sentCount=messages.filter(m=>m.sender_id===user?.id).length;
   const publishedCount=myBooks.filter(b=>b.published).length;
-  const nav=[['home','Accueil',BookOpen],['discover','Découvrir',Compass],['library','Bibliothèque',Library],['studio','Écrire',PenLine],['profile','Profil',User]];
+  const nav=[
+  ['home',t.home,BookOpen],
+  ['discover',t.discover,Compass],
+  ['library',t.library,Library],
+  ['studio',t.write,PenLine],
+  ['profile',t.profile,User]
+];
 
   function go(next){
     if(configuredBackend&&!user&&next!=='auth'){
