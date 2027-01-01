@@ -22,6 +22,9 @@ export default function App(){
   const [session,setSession]=useState(null);
   const [authReady,setAuthReady]=useState(!configured);
   const [page,setPage]=useState(configured?'auth':'home');
+  const [language,setLanguage]=useState(
+  () => localStorage.getItem('zyvora-language') || 'fr'
+);
   const [books,setBooks]=useState(demoBooks);
   const [myBooks,setMyBooks]=useState([]);
   const [selected,setSelected]=useState(null);
@@ -53,7 +56,19 @@ export default function App(){
 
   const configuredBackend=configured;
   const user=session?.user;
+useEffect(()=>{
+  const updateLanguage = event => {
+    setLanguage(event.detail || localStorage.getItem('zyvora-language') || 'fr');
+  };
 
+  window.addEventListener('zyvora-language-change', updateLanguage);
+
+  return () => {
+    window.removeEventListener('zyvora-language-change', updateLanguage);
+  };
+}, []);
+
+const t = translations[language] || translations.fr;
   const say=(message)=>{
     setNotice(message);
     window.clearTimeout(window.__zyvoraNotice);
