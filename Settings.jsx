@@ -97,9 +97,12 @@ export default function Settings({
     languages.find(item => item.value === language) || languages[0];
 
   const changeLanguage = value => {
-    setLanguage(value);
-    localStorage.setItem('zyvora-language', value);
-  };
+  setLanguage(value);
+  localStorage.setItem('zyvora-language', value);
+  window.dispatchEvent(
+    new CustomEvent('zyvora-language-change', { detail: value })
+  );
+};
 
   useEffect(() => {
     localStorage.setItem('zyvora-dark-mode', JSON.stringify(darkMode));
