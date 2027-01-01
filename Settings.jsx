@@ -1,10 +1,11 @@
 
 import React, { useEffect, useState } from 'react';
+import { supabase } from './supabase';
 import {
   ArrowLeft, User, ShieldCheck, Bell, BookOpen, Moon, Sun,
   Palette, Globe, VolumeX, Ban, Crown, Info, HelpCircle,
   FileText, LogOut, ChevronRight, Check, Minus, Plus,
-  Lock, X
+  Lock, X, Search
 } from 'lucide-react';
 
 const readSaved = (key, fallback) => {
@@ -93,16 +94,23 @@ export default function Settings({
     localStorage.getItem('zyvora-language') || 'fr'
   );
 
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [relationships, setRelationships] = useState([]);
+  const [accountSearch, setAccountSearch] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [relationshipLoading, setRelationshipLoading] = useState(false);
+  const [relationshipBusy, setRelationshipBusy] = useState('');
+
   const selectedLanguage =
     languages.find(item => item.value === language) || languages[0];
 
   const changeLanguage = value => {
-  setLanguage(value);
-  localStorage.setItem('zyvora-language', value);
-  window.dispatchEvent(
-    new CustomEvent('zyvora-language-change', { detail: value })
-  );
-};
+    setLanguage(value);
+    localStorage.setItem('zyvora-language', value);
+    window.dispatchEvent(
+      new CustomEvent('zyvora-language-change', { detail: value })
+    );
+  };
 
   useEffect(() => {
     localStorage.setItem('zyvora-dark-mode', JSON.stringify(darkMode));
@@ -148,6 +156,143 @@ export default function Settings({
     readingBackground,
     hidePreviews
   ]);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+
+      if (error) {
+        console.error('Lecture du compte impossible:', error.message);
+        return;
+      }
+
+      setCurrentUserId(data.user?.id || null);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loadRelationships = async () => {
+    if (!currentUserId) return;
+
+    setRelationshipLoading(true);
+
+    const { data, error } = await supabase
+      .from('account_relationships')
+      .select(`
+        id,
+        target_id,
+        kind,
+        created_at,
+        target:profiles!account_relationships_target_id_fkey(
+          id,
+          display_name,
+          avatar_url
+        )
+      `)
+      .eq('owner_id', currentUserId)
+      .eq('kind', activePanel === 'muted' ? 'muted' : 'blocked')
+      .order('created_at', { ascending: false });
+
+    setRelationshipLoading(false);
+
+    if (error) {
+      console.error('Chargement de la liste impossible:', error.message);
+      return;
+    }
+
+    setRelationships(data || []);
+  };
+
+  useEffect(() => {
+    if (activePanel === 'muted' || activePanel === 'blocked') {
+      setAccountSearch('');
+      setSearchResults([]);
+      loadRelationships();
+    }
+  }, [activePanel, currentUserId]);
+
+  const searchAccounts = async value => {
+    setAccountSearch(value);
+
+    if (!value.trim() || !currentUserId) {
+      setSearchResults([]);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, display_name, avatar_url')
+      .neq('id', currentUserId)
+      .ilike('display_name', `%${value.trim()}%`)
+      .order('display_name', { ascending: true })
+      .limit(12);
+
+    if (error) {
+      console.error('Recherche de comptes impossible:', error.message);
+      setSearchResults([]);
+      return;
+    }
+
+    const alreadyListed = new Set(
+      relationships.map(item => item.target_id)
+    );
+
+    setSearchResults(
+      (data || []).filter(item => !alreadyListed.has(item.id))
+    );
+  };
+
+  const saveRelationship = async (targetId, kind) => {
+    if (!currentUserId || !targetId) return;
+
+    const key = `${targetId}-${kind}`;
+    setRelationshipBusy(key);
+
+    const { error } = await supabase
+      .from('account_relationships')
+      .insert({
+        owner_id: currentUserId,
+        target_id: targetId,
+        kind
+      });
+
+    setRelationshipBusy('');
+
+    if (error) {
+      console.error('Enregistrement impossible:', error.message);
+      window.alert(error.message);
+      return;
+    }
+
+    setAccountSearch('');
+    setSearchResults([]);
+    await loadRelationships();
+  };
+
+  const removeRelationship = async item => {
+    setRelationshipBusy(item.id);
+
+    const { error } = await supabase
+      .from('account_relationships')
+      .delete()
+      .eq('id', item.id)
+      .eq('owner_id', currentUserId);
+
+    setRelationshipBusy('');
+
+    if (error) {
+      console.error('Suppression impossible:', error.message);
+      window.alert(error.message);
+      return;
+    }
+
+    await loadRelationships();
+  };
 
   const openPanel = panel => setActivePanel(panel);
 
@@ -509,20 +654,120 @@ export default function Settings({
               <div>
                 <strong>
                   {activePanel === 'muted'
-                    ? 'Comptes mis en sourdine'
-                    : 'Comptes bloqués'}
+                    ? 'Masquer les publications'
+                    : 'Bloquer un compte'}
                 </strong>
                 <p>
-                  La gestion réelle de ces listes doit être reliée à la base
-                  de données ZYVORA. Aucun compte n’est ajouté ou bloqué depuis
-                  cette page pour le moment.
+                  {activePanel === 'muted'
+                    ? 'Les comptes mis en sourdine sont enregistrés dans ta liste. Tu peux retirer cette sourdine à tout moment.'
+                    : 'Les comptes bloqués sont enregistrés dans ta liste. Les règles de sécurité empêchent les messages et commentaires entre les comptes concernés.'}
                 </p>
               </div>
             </div>
-            <p className="settings-note">
-              Cette fonction nécessite une liaison avec Supabase pour appliquer
-              les changements à ton compte.
-            </p>
+
+            {!currentUserId ? (
+              <p className="settings-note">
+                Connecte-toi pour gérer cette liste.
+              </p>
+            ) : (
+              <>
+                <div className="settings-account-search">
+                  <Search size={18} />
+                  <input
+                    type="search"
+                    value={accountSearch}
+                    onChange={event => searchAccounts(event.target.value)}
+                    placeholder="Rechercher un nom de compte..."
+                    aria-label="Rechercher un compte"
+                  />
+                </div>
+
+                {searchResults.length > 0 && (
+                  <div className="settings-account-list">
+                    <strong>Résultats de recherche</strong>
+
+                    {searchResults.map(account => (
+                      <div className="settings-account-row" key={account.id}>
+                        <span className="settings-account-avatar">
+                          {account.avatar_url
+                            ? <img src={account.avatar_url} alt="" />
+                            : <User size={19} />}
+                        </span>
+
+                        <span className="settings-account-name">
+                          {account.display_name || 'Membre ZYVORA'}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="settings-account-action"
+                          disabled={
+                            relationshipBusy ===
+                            `${account.id}-${activePanel === 'muted' ? 'muted' : 'blocked'}`
+                          }
+                          onClick={() => saveRelationship(
+                            account.id,
+                            activePanel === 'muted' ? 'muted' : 'blocked'
+                          )}
+                        >
+                          {activePanel === 'muted'
+                            ? 'Mettre en sourdine'
+                            : 'Bloquer'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {accountSearch.trim() && searchResults.length === 0 && (
+                  <p className="settings-note">
+                    Aucun compte trouvé ou déjà présent dans cette liste.
+                  </p>
+                )}
+
+                <div className="settings-account-list">
+                  <strong>
+                    {activePanel === 'muted'
+                      ? 'Comptes mis en sourdine'
+                      : 'Comptes bloqués'}
+                    {' '}({relationships.length})
+                  </strong>
+
+                  {relationshipLoading ? (
+                    <p className="settings-note">Chargement de la liste...</p>
+                  ) : relationships.length === 0 ? (
+                    <p className="settings-note">
+                      Aucun compte dans cette liste pour le moment.
+                    </p>
+                  ) : (
+                    relationships.map(item => (
+                      <div className="settings-account-row" key={item.id}>
+                        <span className="settings-account-avatar">
+                          {item.target?.avatar_url
+                            ? <img src={item.target.avatar_url} alt="" />
+                            : <User size={19} />}
+                        </span>
+
+                        <span className="settings-account-name">
+                          {item.target?.display_name || 'Membre ZYVORA'}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="settings-account-remove"
+                          disabled={relationshipBusy === item.id}
+                          onClick={() => removeRelationship(item)}
+                        >
+                          {activePanel === 'muted'
+                            ? 'Réactiver'
+                            : 'Débloquer'}
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -737,6 +982,93 @@ export default function Settings({
         .settings-panel-content {
           display: grid;
           gap: 18px;
+        }
+
+        .settings-account-search {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 14px;
+          border: 1px solid var(--plum-light, #493044);
+          border-radius: 12px;
+          background: rgba(255,255,255,.045);
+        }
+
+        .settings-account-search input {
+          width: 100%;
+          min-width: 0;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: var(--cream, #f4ecdf);
+          font: inherit;
+        }
+
+        .settings-account-list {
+          display: grid;
+          gap: 10px;
+        }
+
+        .settings-account-list > strong {
+          font-size: .92rem;
+        }
+
+        .settings-account-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 10px;
+          border: 1px solid var(--plum-light, #493044);
+          border-radius: 12px;
+          background: rgba(255,255,255,.035);
+        }
+
+        .settings-account-avatar {
+          display: grid;
+          place-items: center;
+          width: 38px;
+          height: 38px;
+          flex-shrink: 0;
+          overflow: hidden;
+          border-radius: 50%;
+          background: var(--plum-light, #493044);
+          color: var(--cream, #f4ecdf);
+        }
+
+        .settings-account-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .settings-account-name {
+          flex: 1;
+          min-width: 0;
+          overflow-wrap: anywhere;
+          font-size: .9rem;
+        }
+
+        .settings-account-action,
+        .settings-account-remove {
+          border: 1px solid var(--gold, #d4af37);
+          border-radius: 9px;
+          padding: 8px 10px;
+          background: rgba(212,175,55,.08);
+          color: var(--cream, #f4ecdf);
+          font: inherit;
+          font-size: .78rem;
+          cursor: pointer;
+        }
+
+        .settings-account-remove {
+          border-color: var(--plum-light, #493044);
+          background: transparent;
+        }
+
+        .settings-account-action:disabled,
+        .settings-account-remove:disabled {
+          opacity: .5;
+          cursor: wait;
         }
 
         .settings-option {
