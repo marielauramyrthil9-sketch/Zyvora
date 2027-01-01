@@ -70,6 +70,7 @@ const rows = [
   ['Les informations du livre','Book information','Información del libro','Enfòmasyon sou liv la'],
   ['Titre','Title','Título','Tit'],
   ['Le titre de ton histoire','Your story title','El título de tu historia','Tit istwa ou'],
+  ['Ton histoire','Your story','Tu historia','Istwa ou'],
   ['Genre','Genre','Género','Kategori'],
   ['Description','Description','Descripción','Deskripsyon'],
   ['Présente ton histoire en quelques lignes.','Introduce your story in a few lines.','Presenta tu historia en unas líneas.','Prezante istwa ou an kèk liy.'],
