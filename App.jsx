@@ -1,5 +1,6 @@
 import translations from './translations';
 import SettingsPage from './Settings';
+import LanguageRuntime from './LanguageRuntime';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
 import {
@@ -784,6 +785,7 @@ const t = translations[language] || translations.fr;
   }
 
   return <div className="app">
+  <LanguageRuntime language={language} />
     <header className="topbar">
       <button className="brand" onClick={()=>go('home')} aria-label="Accueil ZYVORA">
         <span className="brand-mark">Z</span>
