@@ -812,8 +812,8 @@ const t = translations[language] || translations.fr;
       {page==='home'&&<>
         <section className="welcome-line">
           <span className="eyebrow">UN ESPACE POUR LES HISTOIRES QUI RESTENT</span>
-          <h1>Entre dans ton prochain <em>univers.</em></h1>
-          <p>Lis, découvre et écris des histoires qui te ressemblent.</p>
+          <h1>{t.welcome}</h1>
+<p>{t.welcomeText}</p>
         </section>
 
         <section className="featured-panel">
