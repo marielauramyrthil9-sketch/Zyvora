@@ -881,10 +881,18 @@ const t = translations[language] || translations.fr;
         {!user?<Empty message="Connecte-toi pour écrire et retrouver tes histoires." action="Se connecter" onClick={()=>go('auth')}/>:<>
           <div className="studio-toolbar">
             <div className="studio-tabs">
-              <button className={studioTab==='all'?'chosen':''} onClick={()=>setStudioTab('all')}>Toutes ({myBooks.length})</button>
-              <button className={studioTab==='drafts'?'chosen':''} onClick={()=>setStudioTab('drafts')}>Brouillons ({myBooks.filter(b=>!b.published).length})</button>
-              <button className={studioTab==='published'?'chosen':''} onClick={()=>setStudioTab('published')}>Publiées ({publishedCount})</button>
-            </div>
+  <button className={studioTab==='all'?'chosen':''} onClick={()=>setStudioTab('all')}>
+    {t.all || 'Toutes'} ({myBooks.length})
+  </button>
+
+  <button className={studioTab==='drafts'?'chosen':''} onClick={()=>setStudioTab('drafts')}>
+    {t.drafts || 'Brouillons'} ({myBooks.filter(b=>!b.published).length})
+  </button>
+
+  <button className={studioTab==='published'?'chosen':''} onClick={()=>setStudioTab('published')}>
+    {t.published || 'Publiées'} ({publishedCount})
+  </button>
+</div>
             <button className="primary" onClick={()=>{setSelected(null);setPage('newbook');}}><Plus size={17}/> Nouvelle histoire</button>
           </div>
           {filteredMine.length?<div className="my-stories">{filteredMine.map(b=><article className="my-story" key={b.id}>
