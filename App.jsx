@@ -2,7 +2,7 @@ import Settings from './Settings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
 import {
-  BookOpen, Compass, Library, PenLine, Search, User, LogOut,
+  BookOpen, Compass, Library, PenLine, Search, User, LogOut, Settings,
   Plus, Heart, ArrowLeft, Save, Send, Menu, X, Sparkles,
   BookMarked, ChevronRight, Bookmark, Trash2, Edit3,
   CheckCircle2, Clock, BookPlus, Mail, HelpCircle, ShieldCheck,
