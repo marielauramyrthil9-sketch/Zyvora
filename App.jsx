@@ -801,8 +801,8 @@ const t = translations[language] || translations.fr;
 
     {mobileNav&&<div className="mobile-panel">
       {nav.map(([id,label,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={18}/>{label}</button>)}
-      {user&&<button onClick={()=>go('messages')}><Mail size={18}/>Messages {unreadCount?`(${unreadCount})`:''}</button>}
-      {user&&<button onClick={()=>go('settings')}><Settings size={18}/>Paramètres</button>}
+      {user&&<button onClick={()=>go('messages')}><Mail size={18}/>{t.messages} {unreadCount?`(${unreadCount})`:''}</button>}
+{user&&<button onClick={()=>go('settings')}><Settings size={18}/>{t.settings}</button>}
     </div>}
 
     <main>
