@@ -1,3 +1,4 @@
+
 import SettingsPage from './Settings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
@@ -731,8 +732,7 @@ export default function App(){
     {mobileNav&&<div className="mobile-panel">
       {nav.map(([id,label,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={18}/>{label}</button>)}
       {user&&<button onClick={()=>go('messages')}><Mail size={18}/>Messages {unreadCount?`(${unreadCount})`:''}</button>}
-      <button onClick={()=>go('help')}><HelpCircle size={18}/>Centre d’aide</button>
-      <button onClick={()=>go('policies')}><ShieldCheck size={18}/>Règles et politiques</button>
+      {user&&<button onClick={()=>go('settings')}><Settings size={18}/>Paramètres</button>}
     </div>}
 
     <main>
@@ -1018,6 +1018,15 @@ export default function App(){
         </div>
       </section>}
 
+      {page==='settings'&&user&&<SettingsPage
+        onBack={()=>go('profile')}
+        onProfile={()=>go('profile')}
+        onNotifications={enablePushNotifications}
+        onHelp={()=>go('help')}
+        onPolicies={()=>go('policies')}
+        onLogout={logout}
+      />}
+
       {page==='auth'&&<section className="auth-wrap">
         <div className="auth-card">
           <span className="eyebrow">BIENVENUE DANS TON UNIVERS</span>
@@ -1037,6 +1046,14 @@ export default function App(){
         {!user?<Empty message="Connecte-toi pour accéder à ton profil." action="Se connecter" onClick={()=>go('auth')}/>:<>
           <div className="profile-cover">
             <div className="profile-cover-decoration"/>
+            <button
+              className="profile-settings-button"
+              onClick={()=>go('settings')}
+              aria-label="Ouvrir les paramètres"
+              title="Paramètres"
+            >
+              <Settings size={20}/>
+            </button>
             <div className="profile-main">
               <div className="profile-avatar-wrap">
                 <div className="profile-avatar">
@@ -1193,13 +1210,6 @@ export default function App(){
             </div>
             <button className="primary profile-open-messages" onClick={()=>go('messages')}><Mail size={17}/> Accéder à mes conversations</button>
           </section>}
-
-          <section className="profile-tools">
-            <button onClick={enablePushNotifications}><Mail size={18}/> Notifications <ChevronRight size={17}/></button>
-            <button onClick={()=>go('help')}><HelpCircle size={18}/> Centre d’aide <ChevronRight size={17}/></button>
-            <button onClick={()=>go('policies')}><ShieldCheck size={18}/> Règles et politiques <ChevronRight size={17}/></button>
-            <button className="profile-logout" onClick={logout}><LogOut size={18}/> Se déconnecter <ChevronRight size={17}/></button>
-          </section>
         </>}
       </section>}
     </main>
