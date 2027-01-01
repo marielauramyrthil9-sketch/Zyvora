@@ -275,6 +275,36 @@ export default function App(){
     }
   }
 
+  // Envoie une demande de notification au Worker ZYVORA.
+  async function sendPushNotification(type, id) {
+    const accessToken = session?.access_token;
+
+    if (!accessToken || !id || !['comment', 'message'].includes(type)) {
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/push/notify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ type, id })
+      });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        console.warn(
+          'Notification non envoyée :',
+          result.error || response.status
+        );
+      }
+    } catch (error) {
+      console.warn('Service de notification indisponible :', error);
+    }
+  }
+
   async function authenticate(event){
     event.preventDefault();
 
@@ -479,6 +509,10 @@ export default function App(){
 
     setComments(old=>old.some(c=>c.id===data.id)?old:[data,...old]);
     setCommentText('');
+
+    // Prévenir l'auteur de l'histoire qu'un commentaire a été publié.
+    void sendPushNotification('comment', data.id);
+
     say('Commentaire publié !');
   }
 
@@ -658,13 +692,28 @@ export default function App(){
     event.preventDefault();
     if(!user||!configuredBackend){say('Connecte-toi pour envoyer un message.');return;}
     if(!compose.recipient_id){say('Destinataire introuvable.');return;}
+
     setLoading(true);
-    const {error}=await supabase.from('author_messages').insert({
-      sender_id:user.id,recipient_id:compose.recipient_id,book_id:compose.book_id||null,
-      kind:compose.kind,subject:compose.subject.trim(),body:compose.body.trim()
-    });
+
+    const {data,error}=await supabase.from('author_messages').insert({
+      sender_id:user.id,
+      recipient_id:compose.recipient_id,
+      book_id:compose.book_id||null,
+      kind:compose.kind,
+      subject:compose.subject.trim(),
+      body:compose.body.trim()
+    }).select('id').single();
+
     setLoading(false);
-    if(error){say(`Envoi impossible : ${error.message}`);return;}
+
+    if(error){
+      say(`Envoi impossible : ${error.message}`);
+      return;
+    }
+
+    // Prévenir le destinataire du nouveau message ou sponsoring.
+    void sendPushNotification('message', data.id);
+
     setCompose({recipient_id:'',book_id:null,kind:'message',subject:'',body:''});
     await loadMessages();
     setPage('messages');
