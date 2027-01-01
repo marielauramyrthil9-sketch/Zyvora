@@ -723,7 +723,7 @@ export default function App(){
       </div>
       <div className="top-actions">
         {user&&<button className="icon-btn message-icon" onClick={()=>go('messages')} title="Messages"><Mail size={18}/>{unreadCount>0&&<span className="message-count">{unreadCount}</span>}</button>}
-        {user?<button className="icon-btn" onClick={logout} title="Déconnexion"><LogOut size={18}/></button>:<button className="login-btn" onClick={()=>go('auth')}>Connexion</button>}
+        {user?<button className="icon-btn" onClick={()=>go('settings')} title="Paramètres"><Settings size={19}/></button>:<button className="login-btn" onClick={()=>go('auth')}>Connexion</button>}
         <button className="icon-btn mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Ouvrir le menu">{mobileNav?<X/>:<Menu/>}</button>
       </div>
     </header>
